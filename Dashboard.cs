@@ -16,6 +16,7 @@ sealed partial class Dashboard : Window
     readonly TextBlock status=Label("",15);
     readonly StackPanel result=new(){Spacing=7};
     readonly StackPanel inputs=new(){Spacing=7};
+    readonly Grid columns=new(){ColumnSpacing=8};
     readonly Image photo=new(){MaxHeight=295,Stretch=Stretch.Uniform};
 
     readonly ComboBox count=new(){ItemsSource=new[]{"2 jogadores","3 jogadores","4 jogadores"},SelectedIndex=2};
@@ -71,6 +72,10 @@ sealed partial class Dashboard : Window
         count.SelectionChanged+=(_,_)=>{
             for(int i=0;i<fields.Count;i++)
                 fields[i].Row.Visibility=i<count.SelectedIndex+2?Visibility.Visible:Visibility.Collapsed;
+            foreach(var entry in fields)
+                entry.Counts[2].Visibility=count.SelectedIndex==0?Visibility.Collapsed:Visibility.Visible;
+            for(int i=0;i<columns.ColumnDefinitions.Count;i++)
+                columns.ColumnDefinitions[i].Width=new GridLength(i<count.SelectedIndex+2?1:0,GridUnitType.Star);
         };
         root.Loaded+=async (_,_)=>await Run(async ()=>{
             await Task.Run(store.Init);
@@ -110,6 +115,8 @@ sealed partial class Dashboard : Window
         current=match.Id;
         result.Children.Clear();
         inputs.Children.Clear();
+        columns.Children.Clear();
+        columns.ColumnDefinitions.Clear();
         fields.Clear();
         photo.Source=null;
         status.Text=match.Title;
@@ -133,9 +140,10 @@ sealed partial class Dashboard : Window
         status.Text=valid?"Selecione os jogadores e confira as colocações antes de salvar.":"Leitura incompleta. Tire outra foto de frente, com o placar inteiro, ou preencha os campos abaixo.";
         count.SelectedIndex=players.Length>=2?players.Length-2:2;
         inputs.Children.Add(count);
+        inputs.Children.Add(columns);
         for(int i=0;i<4;i++){
             var p=players.ElementAtOrDefault(i)??new("","",-1,-1,-1);
-            AddRow(i,p);
+            AddColumn(i,p);
         }
         inputs.Children.Add(ActionButton("Salvar placar",async (_,_)=>await Run(Save)));
     }
@@ -157,11 +165,48 @@ sealed partial class Dashboard : Window
         title.Foreground=new SolidColorBrush(Color.FromArgb(255,255,208,87));
         result.Children.Add(title);
         result.Children.Add(Label($"{players.Sum(p=>p.First)} corridas     •     1º × 9      2º × 6      3º × 3      4º × 1",14));
+        var grid=new Grid{ColumnSpacing=8};
+        result.Children.Add(grid);
+        bool usesFavorite=false;
         foreach(var s in scores){
             var p=s.Player;
-            var name=p.Name+(p.Alias==""?"":"  ("+p.Character+")");
-            result.Children.Add(Label($"{s.Points,3} pts     {name}     ·     1º   {p.First}      2º   {p.Second}      3º   {p.Third}      4º   {s.Fourth}"));
+            var name=CharacterName(p.Character);
+            bool favorite=name==null && !string.IsNullOrWhiteSpace(p.Alias);
+            if(favorite)name=CharacterName(profiles.FirstOrDefault(x=>Profile.Key(x.Name)==Profile.Key(p.Alias))?.Favorite);
+            usesFavorite|=favorite && name!=null;
+            var card=new StackPanel{Spacing=5,Padding=new(6,12,6,12),CornerRadius=new(10),
+                Background=new SolidColorBrush(Color.FromArgb(155,17,23,36))};
+            grid.ColumnDefinitions.Add(new());
+            Grid.SetColumn(card,grid.Children.Count);
+            grid.Children.Add(card);
+            void Line(string text,int size,bool highlight=false){
+                var label=Label(text,size);
+                label.TextAlignment=TextAlignment.Center;
+                if(highlight)label.Foreground=title.Foreground;
+                card.Children.Add(label);
+            }
+            card.Children.Add(Portrait(name));
+            Line(name==null?"Não identificado":name+(favorite?" *":""),16);
+            Line(string.IsNullOrWhiteSpace(p.Alias)?"Sem jogador":p.Alias,15);
+            Line($"{s.Points} pts",22,s.Points==scores[0].Points);
+            Line($"1º   {p.First}     2º   {p.Second}",14);
+            Line($"3º   {p.Third}     4º   {s.Fourth}",14);
         }
+        if(usesFavorite)result.Children.Add(Label("* Personagem preferido. A partida não informa qual foi usado.",13));
+    }
+    static string CharacterName(string value){
+        var name=value?.Trim();
+        if(string.Equals(name,"DK",StringComparison.OrdinalIgnoreCase))return "Donkey Kong";
+        return Profile.Characters.FirstOrDefault(c=>c.Equals(name,StringComparison.OrdinalIgnoreCase));
+    }
+    static Grid Portrait(string name){
+        var frame=new Grid{Height=94};
+        if(name==null)frame.Children.Add(new SymbolIcon(Symbol.Contact));
+        else{
+            var path=Path.Combine(AppContext.BaseDirectory,"Personagens",name+".png");
+            frame.Children.Add(new Image{Source=new BitmapImage(new Uri(path)),Stretch=Stretch.Uniform});
+        }
+        return frame;
     }
 }
 

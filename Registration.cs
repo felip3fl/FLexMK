@@ -43,6 +43,7 @@ sealed partial class Dashboard
         if(await dialog.ShowAsync()!=ContentDialogResult.Primary)return;
         profiles=await Task.Run(store.Profiles);
         foreach(var entry in fields) BindPlayers(entry,(string)entry.Person.SelectedItem??"");
+        if(history.SelectedItem is Match {Players: not null} match)Display(match.Players);
         status.Text="Cadastro salvo. O jogador está disponível na lista do placar.";
     }
 
@@ -51,23 +52,23 @@ sealed partial class Dashboard
         entry.Person.SelectedIndex=profiles.FindIndex(p=>Profile.Key(p.Name)==Profile.Key(alias));
     }
 
-    void AddRow(int index,Player p){
-        var row=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,
+    void AddColumn(int index,Player p){
+        var row=new StackPanel{Spacing=6,
             Visibility=index<count.SelectedIndex+2?Visibility.Visible:Visibility.Collapsed};
-        var person=new ComboBox{IsEditable=false,Width=195,PlaceholderText="Selecione"};
-        var character=new ComboBox{IsEditable=false,Width=184,PlaceholderText="Personagem",
+        var person=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Jogador"};
+        var character=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Personagem",
             ItemsSource=Profile.Characters.Prepend("Não identificado").ToArray()};
-        string detected=p.Character.Trim();
-        if(detected.Equals("DK",StringComparison.OrdinalIgnoreCase))detected="Donkey Kong";
-        character.SelectedIndex=Array.FindIndex(Profile.Characters,c=>c.Equals(detected,StringComparison.OrdinalIgnoreCase))+1;
-        if(index==0){person.Header="Jogador";character.Header="Personagem";}
-        row.Children.Add(person);
+        character.SelectedIndex=Array.IndexOf(Profile.Characters,CharacterName(p.Character))+1;
+        var preview=new Border{Child=Portrait(CharacterName(p.Character))};
+        character.SelectionChanged+=(_,_)=>preview.Child=Portrait(CharacterName((string)character.SelectedItem));
+        row.Children.Add(preview);
         row.Children.Add(character);
+        row.Children.Add(person);
         int[] values=[p.First,p.Second,p.Third];
         var numbers=new TextBox[3];
         for(int j=0;j<3;j++){
-            numbers[j]=new TextBox{Width=74,MaxLength=3,Text=values[j]<0?"":values[j].ToString()};
-            if(index==0)numbers[j].Header=$"{j+1}º";
+            numbers[j]=new TextBox{Header=$"{j+1}º lugar",MaxLength=3,Text=values[j]<0?"":values[j].ToString(),
+                Visibility=j==2 && count.SelectedIndex==0?Visibility.Collapsed:Visibility.Visible};
             row.Children.Add(numbers[j]);
         }
         var entry=new Entry(row,person,character,numbers);
@@ -81,6 +82,8 @@ sealed partial class Dashboard
             }
         };
         fields.Add(entry);
-        inputs.Children.Add(row);
+        columns.ColumnDefinitions.Add(new(){Width=new GridLength(index<count.SelectedIndex+2?1:0,GridUnitType.Star)});
+        Grid.SetColumn(row,index);
+        columns.Children.Add(row);
     }
 }
