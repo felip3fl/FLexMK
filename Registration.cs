@@ -6,14 +6,17 @@ namespace Placar;
 sealed partial class Dashboard
 {
     List<Profile> profiles=[];
-    record Entry(Border Preview,ComboBox Person,ComboBox Character,TextBox[] Counts);
+    record Entry(Border Preview,ComboBox Person,ComboBox Character,NumberBox[] Counts){
+        public string Suggested {get;set;}
+    }
+    bool updatingOptions;
     readonly List<Entry> fields=[];
 
     async Task Register(){
         var form=new StackPanel{Spacing=14,MinWidth=310};
         var mode=new ComboBox{Header="Cadastro",HorizontalAlignment=HorizontalAlignment.Stretch,
-            ItemsSource=profiles.Select(p=>p.Name).Prepend("+ Novo jogador").ToArray(),SelectedIndex=0};
-        var name=new TextBox{Header="Nome ou apelido",PlaceholderText="Como aparecerá no placar",MaxLength=32};
+            ItemsSource=profiles.Select(p=>Profile.Key(p.Name)).Prepend("+ Novo jogador").ToArray(),SelectedIndex=0};
+        var name=new TextBox{Header="Nome ou apelido",PlaceholderText="Como aparecerá no placar",MaxLength=32,CharacterCasing=CharacterCasing.Upper};
         var favorite=new ComboBox{Header="Personagem preferido (opcional)",HorizontalAlignment=HorizontalAlignment.Stretch,
             ItemsSource=Profile.Characters.Prepend("Sem preferência").ToArray(),SelectedIndex=0};
         var error=Label("",14);
@@ -26,7 +29,7 @@ sealed partial class Dashboard
         mode.SelectionChanged+=(_,_)=>{
             var existing=profiles.ElementAtOrDefault(mode.SelectedIndex-1);
             name.IsReadOnly=existing!=null;
-            name.Text=existing?.Name??"";
+            name.Text=Profile.Key(existing?.Name??"");
             favorite.SelectedIndex=Array.IndexOf(Profile.Characters,existing?.Favorite)+1;
             dialog.PrimaryButtonText=existing==null?"Cadastrar":"Salvar preferência";
             error.Text="";
@@ -42,20 +45,39 @@ sealed partial class Dashboard
         };
         if(await dialog.ShowAsync()!=ContentDialogResult.Primary)return;
         profiles=await Task.Run(store.Profiles);
-        foreach(var entry in fields) BindPlayers(entry,(string)entry.Person.SelectedItem??"");
+        RefreshOptions();
         if(history.SelectedItem is Match {Players: not null} match)Display(match.Players);
         status.Text="Cadastro salvo. O jogador está disponível na lista do placar.";
     }
 
-    void BindPlayers(Entry entry,string alias){
-        entry.Person.ItemsSource=profiles.Select(p=>p.Name).ToArray();
-        entry.Person.SelectedIndex=profiles.FindIndex(p=>Profile.Key(p.Name)==Profile.Key(alias));
+    Profile SelectedProfile(Entry entry)=>profiles.FirstOrDefault(p=>Profile.Key(p.Name)==entry.Person.SelectedItem as string);
+
+    void RefreshOptions(){
+        if(updatingOptions)return;
+        updatingOptions=true;
+        try{
+            var active=fields.Take(count.SelectedIndex+2).ToArray();
+            void Filter(Func<Entry,ComboBox> select,IEnumerable<string> choices,string empty){
+                var boxes=active.Select(select).ToArray();
+                var taken=new HashSet<string>();
+                var selected=boxes.Select(box=>box.SelectedItem is string value && value!=empty && taken.Add(value)?value:empty).ToArray();
+                for(int i=0;i<boxes.Length;i++){
+                    var box=boxes[i];
+                    var options=choices.Where(x=>x==selected[i] || !taken.Contains(x)).Prepend(empty).ToArray();
+                    if(!box.Items.Cast<string>().SequenceEqual(options))box.ItemsSource=options;
+                    box.SelectedIndex=Array.IndexOf(options,selected[i]);
+                }
+            }
+            Filter(e=>e.Person,profiles.Select(p=>Profile.Key(p.Name)),"Selecione");
+            Filter(e=>e.Character,Profile.Characters,"Não identificado");
+        }finally{updatingOptions=false;}
     }
 
     void ArrangeInputs(){
         if(fields.Count==0 || count.SelectedIndex<0)return;
         int players=count.SelectedIndex+2;
-        columns.MinWidth=104+144*players;
+        RefreshOptions();
+        columns.MinWidth=112+150*players;
         panel.MinWidth=Math.Max(columns.MinWidth,result.MinWidth);
         SetupTable(columns,players,"","Personagem","Jogador","1º lugar","2º lugar",players==2?"":"3º lugar");
         for(int i=0;i<players;i++){
@@ -68,27 +90,36 @@ sealed partial class Dashboard
         }
     }
     void AddColumn(Player p){
-        var person=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Jogador"};
+        var person=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Jogador",
+            ItemsSource=profiles.Select(x=>Profile.Key(x.Name)).Prepend("Selecione").ToArray()};
+        person.SelectedIndex=profiles.FindIndex(x=>Profile.Key(x.Name)==Profile.Key(p.Alias))+1;
         var character=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Personagem",
             ItemsSource=Profile.Characters.Prepend("Não identificado").ToArray()};
         character.SelectedIndex=Array.IndexOf(Profile.Characters,CharacterName(p.Character))+1;
         var preview=new Border{Child=Portrait(CharacterName(p.Character))};
-        character.SelectionChanged+=(_,_)=>preview.Child=Portrait(CharacterName((string)character.SelectedItem));
         int[] values=[p.First,p.Second,p.Third];
-        var numbers=new TextBox[3];
+        var numbers=new NumberBox[3];
         for(int j=0;j<3;j++){
-            numbers[j]=new TextBox{TextAlignment=TextAlignment.Center,MaxLength=3,Text=values[j]<0?"":values[j].ToString()};
+            numbers[j]=new NumberBox{SpinButtonPlacementMode=NumberBoxSpinButtonPlacementMode.Inline,
+                Minimum=0,Maximum=999,SmallChange=1,Value=values[j]<0?double.NaN:values[j],
+                HorizontalAlignment=HorizontalAlignment.Stretch};
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(numbers[j],$"Jogador {fields.Count+1}, {j+1}º lugar");
         }
         var entry=new Entry(preview,person,character,numbers);
-        BindPlayers(entry,p.Alias);
-        int suggested=0;
+        character.SelectionChanged+=(_,_)=>{
+            preview.Child=Portrait(CharacterName((string)character.SelectedItem));
+            if(updatingOptions)return;
+            entry.Suggested=null;
+            RefreshOptions();
+        };
         person.SelectionChanged+=(_,_)=>{
-            if(loading || person.SelectedIndex<0)return;
-            if(character.SelectedIndex==0 || character.SelectedIndex==suggested){
-                suggested=Array.IndexOf(Profile.Characters,profiles[person.SelectedIndex].Favorite)+1;
-                character.SelectedIndex=suggested;
+            if(updatingOptions)return;
+            if(character.SelectedIndex==0 || (string)character.SelectedItem==entry.Suggested){
+                var favorite=SelectedProfile(entry)?.Favorite;
+                character.SelectedIndex=string.IsNullOrEmpty(favorite)?0:Math.Max(0,character.Items.IndexOf(favorite));
+                entry.Suggested=character.SelectedIndex>0?favorite:null;
             }
+            RefreshOptions();
         };
         fields.Add(entry);
     }

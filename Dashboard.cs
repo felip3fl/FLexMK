@@ -170,8 +170,13 @@ sealed partial class Dashboard : Window
     }
     async Task Save(){
         var players=fields.Take(count.SelectedIndex+2).Select(entry=>{
-            int Number(int j)=>int.TryParse(entry.Counts[j].Text,out int n)&&n>=0?n:throw new InvalidDataException("Preencha as colocações com números inteiros.");
-            return new Player((string)entry.Character.SelectedItem,(string)entry.Person.SelectedItem??"",Number(0),Number(1),count.SelectedIndex==0?0:Number(2));
+            int Number(int j){
+                double value=entry.Counts[j].Value;
+                if(!double.IsInteger(value) || value<0 || value>999)
+                    throw new InvalidDataException("Preencha as colocações com números inteiros de 0 a 999.");
+                return (int)value;
+            }
+            return new Player((string)entry.Character.SelectedItem,SelectedProfile(entry)?.Name??"",Number(0),Number(1),count.SelectedIndex==0?0:Number(2));
         }).ToArray();
         Ranking.Calculate(players);
         await Task.Run(()=>store.Save(current,players));
@@ -237,18 +242,14 @@ sealed partial class Dashboard : Window
             portrait.SizeChanged+=(_,e)=>portrait.Height=Math.Clamp(e.NewSize.Width*0.75,80,180);
             Cell(grid,portrait,0,column);
             Line(1,name==null?"Não identificado":name+(favorite?" *":""),16);
-            Line(2,string.IsNullOrWhiteSpace(p.Alias)?"Sem jogador":p.Alias,15);
+            Line(2,string.IsNullOrWhiteSpace(p.Alias)?"Sem jogador":p.Name,15);
             Line(3,$"{s.Points} pts",22,s.Points==scores[0].Points);
             Line(4,$"1º   {p.First}     2º   {p.Second}",14);
             Line(5,$"3º   {p.Third}     4º   {s.Fourth}",14);
         }
         if(usesFavorite)result.Children.Add(Label("* Personagem preferido. A partida não informa qual foi usado.",13));
     }
-    static string CharacterName(string value){
-        var name=value?.Trim();
-        if(string.Equals(name,"DK",StringComparison.OrdinalIgnoreCase))return "Donkey Kong";
-        return Profile.Characters.FirstOrDefault(c=>c.Equals(name,StringComparison.OrdinalIgnoreCase));
-    }
+    static string CharacterName(string value)=>Profile.CharacterName(value);
     static Grid Portrait(string name){
         var frame=new Grid{Height=94};
         if(name==null)frame.Children.Add(new SymbolIcon(Symbol.Contact));

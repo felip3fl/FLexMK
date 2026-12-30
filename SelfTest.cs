@@ -47,14 +47,49 @@ static class SelfTest
                 players[2]=players[2] with {Alias=store.Profiles()[0].Name};
                 Reject(()=>store.Save(id,players));
                 players[1]=players[1] with {Alias=store.Profiles()[1].Name};
+                if(players[0].Name!="TESTE")throw new Exception("Nome do jogador fora de maiúsculas.");
+                var duplicate=players.ToArray();
+                duplicate[0]=duplicate[0] with {Character="DK"};
+                duplicate[1]=duplicate[1] with {Character="Donkey Kong"};
+                Reject(()=>store.Save(id,duplicate));
                 store.Save(id,players);
                 if(!store.History().First().Players.SequenceEqual(players))throw new Exception("Erro ao salvar");
             }
+            new Dashboard().CheckSelections();
             File.WriteAllText("test.log","OK");
         }finally{
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Delete(path);
         }
+    }
+}
+
+sealed partial class Dashboard
+{
+    internal void CheckSelections(){
+        try{
+            profiles=[new("João","Mario"),new("Ana","Mario")];
+            for(int i=0;i<4;i++)AddColumn(new("","",2,1,0));
+            ArrangeInputs();
+            var first=fields[0];
+            var second=fields[1];
+            first.Person.SelectedItem="JOÃO";
+            if(SelectedProfile(first)?.Name!="João" || second.Person.Items.Contains("JOÃO"))
+                throw new Exception("Jogador selecionado ainda disponível em outra coluna.");
+            second.Person.SelectedItem="ANA";
+            if((string)first.Character.SelectedItem!="Mario" || second.Character.Items.Contains("Mario") || second.Character.SelectedIndex!=0)
+                throw new Exception("Preferência repetida entre jogadores.");
+            first.Person.SelectedIndex=0;
+            if(!second.Person.Items.Contains("JOÃO") || !second.Character.Items.Contains("Mario"))
+                throw new Exception("Opções não liberadas após desmarcar o jogador.");
+            fields[2].Character.SelectedItem="Peach";
+            count.SelectedIndex=0;
+            if(!first.Character.Items.Contains("Peach"))throw new Exception("Coluna oculta bloqueou personagem.");
+            first.Character.SelectedItem="Peach";
+            count.SelectedIndex=2;
+            if(fields[2].Character.SelectedIndex!=0 || (string)first.Character.SelectedItem!="Peach")
+                throw new Exception("Personagem duplicado ao reativar coluna.");
+        }finally{Close();}
     }
 }
 

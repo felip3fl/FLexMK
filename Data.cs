@@ -7,7 +7,7 @@ namespace Placar;
 
 record Player(string Character,string Alias,int First,int Second,int Third)
 {
-    public string Name => string.IsNullOrWhiteSpace(Alias) ? Character : Alias;
+    public string Name => string.IsNullOrWhiteSpace(Alias) ? Character : Profile.Key(Alias);
 }
 record Score(Player Player,int Fourth,int Points);
 
@@ -108,9 +108,12 @@ sealed partial class Store(string path)
     public void Save(long id,Player[] players){
         var names=Profiles().Select(p=>p.Name).ToHashSet();
         if(players.Any(p=>!names.Contains(p.Alias)))
-            throw new InvalidDataException("Selecione um jogador cadastrado em cada linha.");
-        if(players.Select(p=>p.Alias).Distinct().Count()!=players.Length)
-            throw new InvalidDataException("Selecione jogadores diferentes em cada linha.");
+            throw new InvalidDataException("Selecione um jogador cadastrado em cada coluna.");
+        if(players.Select(p=>Profile.Key(p.Alias)).Distinct().Count()!=players.Length)
+            throw new InvalidDataException("Selecione jogadores diferentes em cada coluna.");
+        var characters=players.Select(p=>Profile.CharacterName(p.Character)).Where(c=>c!=null).ToArray();
+        if(characters.Distinct().Count()!=characters.Length)
+            throw new InvalidDataException("Selecione personagens diferentes em cada coluna.");
         using var db=Open();
         using var cmd=db.CreateCommand();
         cmd.CommandText="UPDATE matches SET players=$p WHERE id=$id AND photo IS NOT NULL";
@@ -133,6 +136,11 @@ record Profile(string Name,string Favorite)
 {
     public static readonly string[] Characters=["Mario","Luigi","Peach","Toad","Yoshi","Donkey Kong","Wario","Bowser"];
     public static string Key(string name)=>name.Trim().Normalize().ToUpperInvariant();
+    public static string CharacterName(string value){
+        var name=value?.Trim();
+        if(string.Equals(name,"DK",StringComparison.OrdinalIgnoreCase))return "Donkey Kong";
+        return Characters.FirstOrDefault(c=>c.Equals(name,StringComparison.OrdinalIgnoreCase));
+    }
 }
 
 partial class Store
