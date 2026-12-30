@@ -130,6 +130,8 @@ sealed partial class Dashboard : Window
             HorizontalScrollMode = ScrollMode.Enabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
         };
+        ScrollIndicators.Attach(scroll);
+        ScrollIndicators.Attach(history);
         Grid.SetRow(scroll, 1);
         scroll.SizeChanged += (_, e) => panel.Width = e.NewSize.Width;
         root.Children.Add(sidebar);
