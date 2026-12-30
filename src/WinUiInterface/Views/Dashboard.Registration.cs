@@ -157,10 +157,8 @@ sealed partial class Dashboard
             ItemsSource = Profile.Characters.Prepend("Selecione").ToArray()
         };
         character.SelectedIndex = Array.IndexOf(Profile.Characters, detected) + 1;
-        var preview = new Border
-        {
-            Child = Portrait(detected)
-        };
+        var preview = CharacterCard();
+        preview.Child = Portrait(detected);
         int[] values = [p.First, p.Second, p.Third];
         var numbers = new NumberBox[3];
         for (int j = 0; j < 3; j++)

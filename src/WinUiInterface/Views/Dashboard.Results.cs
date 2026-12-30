@@ -39,11 +39,7 @@ sealed partial class Dashboard
             grid.ColumnDefinitions.Add(new());
             var (name, favorite, imageName) = presentation.PortraitFor(s);
             usesFavorite |= favorite;
-            var card = new Border
-            {
-                CornerRadius = CardCornerRadius,
-                Background = new SolidColorBrush(Color.FromArgb(155, 17, 23, 36))
-            };
+            var card = CharacterCard();
             Grid.SetRowSpan(card, grid.RowDefinitions.Count);
             Cell(grid, card, 0, column);
             void Line(int row, string text, int size, bool highlight = false)

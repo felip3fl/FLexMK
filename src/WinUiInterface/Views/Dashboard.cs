@@ -312,6 +312,12 @@ sealed partial class Dashboard : Window
     }
 
     static string CharacterName(string value) => Profile.CharacterName(value);
+    static Border CharacterCard() => new()
+    {
+        CornerRadius = CardCornerRadius,
+        Background = new SolidColorBrush(Color.FromArgb(155, 17, 23, 36))
+    };
+
     static Grid Portrait(string name)
     {
         var frame = new Grid
