@@ -138,16 +138,20 @@ sealed partial class Dashboard : Window
         var heading = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 10
+            Spacing = 10,
+            VerticalAlignment = VerticalAlignment.Center
         };
         heading.Children.Add(new Image
         {
             Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Material", "Placar.png"))),
-            Width = 32,
-            Height = 32,
+            Width = 50,
+            Height = 50,
             VerticalAlignment = VerticalAlignment.Center
         });
-        heading.Children.Add(Label("KART   /   64", 30));
+        var projectName = Label("FLex Kart", 24);
+        projectName.VerticalAlignment = VerticalAlignment.Center;
+        projectName.TextLineBounds = TextLineBounds.Tight;
+        heading.Children.Add(projectName);
         actions.Children.Add(heading);
         void AddAction(string text, RoutedEventHandler handler)
         {
