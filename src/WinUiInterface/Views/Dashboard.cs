@@ -87,6 +87,7 @@ sealed partial class Dashboard : Window
         Title = "Mario Kart 64  •  Placar local";
         ExtendsContentIntoTitleBar = true;
         SystemBackdrop = new DesktopAcrylicBackdrop();
+        AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Material", "Placar.ico"));
         AppWindow.Resize(new(1120, 880));
     }
 
@@ -141,7 +142,20 @@ sealed partial class Dashboard : Window
         scroll.SizeChanged += (_, e) => panel.Width = e.NewSize.Width;
         root.Children.Add(sidebar);
         root.Children.Add(scroll);
-        actions.Children.Add(Label("KART   /   64", 30));
+        var heading = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            Spacing = 10
+        };
+        heading.Children.Add(new Image
+        {
+            Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Material", "Placar.png"))),
+            Width = 32,
+            Height = 32,
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        heading.Children.Add(Label("KART   /   64", 30));
+        actions.Children.Add(heading);
         void AddAction(string text, RoutedEventHandler handler)
         {
             var button = ActionButton(text, handler);

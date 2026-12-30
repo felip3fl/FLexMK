@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <AssemblyName>Placar</AssemblyName>
+    <ApplicationIcon>../../Material/Placar.ico</ApplicationIcon>
     <RootNamespace>Placar</RootNamespace>
     <BaseOutputPath>../../bin/</BaseOutputPath>
     <OutputType>WinExe</OutputType>
@@ -24,6 +25,8 @@
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260209005" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7705" />
     <Content Include="../../patterns.bin" Link="patterns.bin" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../Material/Placar.ico" Link="Material/Placar.ico" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../Material/Placar.png" Link="Material/Placar.png" CopyToOutputDirectory="PreserveNewest" />
     <Content Include="../../Material/*.xlsx" Link="Material/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
