@@ -37,8 +37,7 @@ sealed partial class Dashboard
         {
             int column = grid.ColumnDefinitions.Count;
             grid.ColumnDefinitions.Add(new());
-            var p = s.Player;
-            var(name, favorite) = presentation.PortraitFor(p);
+            var (name, favorite, imageName) = presentation.PortraitFor(s);
             usesFavorite |= favorite;
             var card = new Border
             {
@@ -58,13 +57,13 @@ sealed partial class Dashboard
                 Cell(grid, label, row, column);
             }
 
-            var portrait = Portrait(name);
+            var portrait = Portrait(imageName);
             portrait.Margin = new(6, 12, 6, 0);
             portrait.SizeChanged += (_, e) => portrait.Height = Math.Clamp(e.NewSize.Width * 0.75, 80, 180);
             Cell(grid, portrait, 0, column);
             Line(1, name == null ? "Não identificado" : name + (favorite ? " *" : ""), 16);
             Line(2, s.DisplayName, 15);
-            Line(3, $"{s.Points} pts", 22, s.Points == scores[0].Points);
+            Line(3, $"{s.Points} pts", 22, presentation.IsWinner(s));
             for (int i = 0; i < s.Placements.Length; i++)
             {
                 var place = s.Placements[i];

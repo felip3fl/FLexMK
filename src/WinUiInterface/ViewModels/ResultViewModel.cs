@@ -12,13 +12,22 @@ sealed class ResultViewModel
     {
         this.profiles = profiles;
         Scores = Ranking.Calculate(players);
-        var winners = Scores.Where(score => score.Points == Scores[0].Points).Select(score => score.DisplayName).ToArray();
+        var winners = Scores.Where(IsWinner).Select(score => score.DisplayName).ToArray();
         Title = (winners.Length > 1 ? "Empate  ·  " : "Vitória  ·  ") + string.Join(" e ", winners) + "   /   " + Scores[0].Points + " pts";
         var weights = Scores[0].Placements.Select((place, index) => $"{Medals[index]} × {place.Weight}");
         Summary = $"{players.Sum(player => player.First)} corridas     •     " + string.Join("      ", weights);
     }
 
-    public (string Name, bool Favorite) PortraitFor(Player player)
+    public bool IsWinner(Score score) => score.Points == Scores[0].Points;
+
+    public (string Name, bool Favorite, string ImageName) PortraitFor(Score score)
+    {
+        var (name, favorite) = ResolveCharacter(score.Player);
+        var suffix = IsWinner(score) ? "-feliz" : "-triste";
+        return (name, favorite, name == null ? null : name + suffix);
+    }
+
+    (string Name, bool Favorite) ResolveCharacter(Player player)
     {
         var name = Profile.CharacterName(player.Character);
         if (name != null || string.IsNullOrWhiteSpace(player.Alias))

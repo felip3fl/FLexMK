@@ -76,12 +76,13 @@ static class SelfTest
         }
 
         foreach (var character in Profile.Characters)
+        foreach (var suffix in new[] { "", "-feliz", "-triste" })
         {
-            var file = Path.Combine(AppContext.BaseDirectory, "Personagens", character + ".png");
+            var file = Path.Combine(AppContext.BaseDirectory, "Personagens", character + suffix + ".png");
             using var stream = File.OpenRead(file).AsRandomAccessStream();
             var decoder = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
             if (decoder.PixelHeight == 0 || decoder.PixelWidth == 0)
-                throw new Exception("Imagem inválida para " + character);
+                throw new Exception("Imagem inválida para " + character + suffix);
         }
 
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".db");
@@ -190,6 +191,12 @@ static class SelfTest
             var tie = new ResultViewModel([new("", "Ana", 1, 1, 0), new("", "", 1, 1, 0)], []);
             if (!tie.Title.Contains("ANA e Jogador 2"))
                 throw new Exception("Empate sem o nome do jogador não cadastrado.");
+            var podium = new ResultViewModel([new("", "Ana", 0, 1, 0), new("DK", "Bia", 1, 0, 0)], [new("Ana", "Luigi")]);
+            if (podium.PortraitFor(podium.Scores[0]) != ("Donkey Kong", false, "Donkey Kong-feliz") ||
+                podium.PortraitFor(podium.Scores[1]) != ("Luigi", true, "Luigi-triste"))
+                throw new Exception("O placar deve mostrar o vencedor feliz e o personagem preferido do perdedor triste.");
+            if (tie.Scores.Any(score => !tie.IsWinner(score) || tie.PortraitFor(score).ImageName != null))
+                throw new Exception("Líderes empatados sem personagem devem manter o ícone padrão.");
             await new Dashboard(model).CheckSelections();
             var profileCount = store.Profiles().Count;
             store.Init();
