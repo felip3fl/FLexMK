@@ -1,0 +1,56 @@
+namespace Placar;
+
+sealed record SelectionViewModel(string Person, string Character, bool UseFavorite)
+{
+    public const string Empty = "Selecione";
+    public string[] People { get; private set; }
+    public string[] Characters { get; private set; }
+    public string SelectedPerson { get; private set; }
+    public string SelectedCharacter { get; private set; }
+
+    public static void Update(SelectionViewModel[] active, List<Profile> profiles)
+    {
+        Filter(active, profiles.Select(p => Profile.Key(p.Name)), item => item.Person, (item, options, value) =>
+        {
+            item.People = options;
+            item.SelectedPerson = value;
+        });
+        var reserved = active.Where(item => !item.UseFavorite).Select(item => item.Character).ToHashSet();
+        string Favorite(SelectionViewModel item) => profiles.FirstOrDefault(profile => Profile.Key(profile.Name) == item.SelectedPerson)?.Favorite;
+        var favorites = active.Select(Favorite).ToArray();
+        string RequestedCharacter(SelectionViewModel item)
+        {
+            if (!item.UseFavorite)
+                return item.Character;
+            var favorite = Favorite(item);
+            return !reserved.Contains(favorite) && favorites.Count(value => value == favorite) == 1 ? favorite : null;
+        }
+
+        Filter(active, Profile.Characters, RequestedCharacter, (item, options, value) =>
+        {
+            item.Characters = options;
+            item.SelectedCharacter = value;
+        });
+    }
+
+    static void Filter(SelectionViewModel[] active, IEnumerable<string> choices, Func<SelectionViewModel, string> requested, Action<SelectionViewModel, string[], string> apply)
+    {
+        var taken = new HashSet<string>();
+        var selected = active.Select(requested).Select(value => !string.IsNullOrEmpty(value) && value != Empty && taken.Add(value) ? value : Empty).ToArray();
+        for (int i = 0; i < active.Length; i++)
+        {
+            var options = choices.Where(value => value == selected[i] || !taken.Contains(value)).Prepend(Empty).ToArray();
+            apply(active[i], options, selected[i]);
+        }
+    }
+
+    public static int SuggestedIndex(List<Profile> profiles, Player player, bool suggest)
+    {
+        var index = profiles.FindIndex(profile => Profile.Key(profile.Name) == Profile.Key(player.Alias));
+        var detected = Profile.CharacterName(player.Character);
+        if (index >= 0 || !suggest || detected == null)
+            return index + 1;
+        var matches = profiles.Where(profile => profile.Favorite == detected).ToArray();
+        return matches.Length == 1 ? profiles.IndexOf(matches[0]) + 1 : 0;
+    }
+}
