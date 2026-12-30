@@ -6,7 +6,7 @@ namespace Placar;
 sealed partial class Dashboard
 {
     List<Profile> profiles=[];
-    record Entry(StackPanel Row,ComboBox Person,ComboBox Character,TextBox[] Counts);
+    record Entry(Border Preview,ComboBox Person,ComboBox Character,TextBox[] Counts);
     readonly List<Entry> fields=[];
 
     async Task Register(){
@@ -52,26 +52,35 @@ sealed partial class Dashboard
         entry.Person.SelectedIndex=profiles.FindIndex(p=>Profile.Key(p.Name)==Profile.Key(alias));
     }
 
-    void AddColumn(int index,Player p){
-        var row=new StackPanel{Spacing=6,
-            Visibility=index<count.SelectedIndex+2?Visibility.Visible:Visibility.Collapsed};
+    void ArrangeInputs(){
+        if(fields.Count==0 || count.SelectedIndex<0)return;
+        int players=count.SelectedIndex+2;
+        columns.MinWidth=104+144*players;
+        panel.MinWidth=Math.Max(columns.MinWidth,result.MinWidth);
+        SetupTable(columns,players,"","Personagem","Jogador","1º lugar","2º lugar",players==2?"":"3º lugar");
+        for(int i=0;i<players;i++){
+            var entry=fields[i];
+            Cell(columns,entry.Preview,0,i+1);
+            Cell(columns,entry.Character,1,i+1);
+            Cell(columns,entry.Person,2,i+1);
+            for(int j=0;j<Math.Min(players,3);j++)
+                Cell(columns,entry.Counts[j],j+3,i+1);
+        }
+    }
+    void AddColumn(Player p){
         var person=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Jogador"};
         var character=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Personagem",
             ItemsSource=Profile.Characters.Prepend("Não identificado").ToArray()};
         character.SelectedIndex=Array.IndexOf(Profile.Characters,CharacterName(p.Character))+1;
         var preview=new Border{Child=Portrait(CharacterName(p.Character))};
         character.SelectionChanged+=(_,_)=>preview.Child=Portrait(CharacterName((string)character.SelectedItem));
-        row.Children.Add(preview);
-        row.Children.Add(character);
-        row.Children.Add(person);
         int[] values=[p.First,p.Second,p.Third];
         var numbers=new TextBox[3];
         for(int j=0;j<3;j++){
-            numbers[j]=new TextBox{Header=$"{j+1}º lugar",MaxLength=3,Text=values[j]<0?"":values[j].ToString(),
-                Visibility=j==2 && count.SelectedIndex==0?Visibility.Collapsed:Visibility.Visible};
-            row.Children.Add(numbers[j]);
+            numbers[j]=new TextBox{TextAlignment=TextAlignment.Center,MaxLength=3,Text=values[j]<0?"":values[j].ToString()};
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(numbers[j],$"Jogador {fields.Count+1}, {j+1}º lugar");
         }
-        var entry=new Entry(row,person,character,numbers);
+        var entry=new Entry(preview,person,character,numbers);
         BindPlayers(entry,p.Alias);
         int suggested=0;
         person.SelectionChanged+=(_,_)=>{
@@ -82,8 +91,5 @@ sealed partial class Dashboard
             }
         };
         fields.Add(entry);
-        columns.ColumnDefinitions.Add(new(){Width=new GridLength(index<count.SelectedIndex+2?1:0,GridUnitType.Star)});
-        Grid.SetColumn(row,index);
-        columns.Children.Add(row);
     }
 }

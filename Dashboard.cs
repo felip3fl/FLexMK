@@ -10,13 +10,13 @@ namespace Placar;
 sealed partial class Dashboard : Window
 {
     readonly Store store;
-    readonly StackPanel root=new(){Orientation=Orientation.Horizontal,Spacing=32,Padding=new(28)};
-    readonly StackPanel panel=new(){Spacing=15,Width=650};
-    readonly ListView history=new(){Width=295,Height=540};
+    readonly Grid root=new(){ColumnSpacing=24,Padding=new(24,16,24,20)};
+    readonly StackPanel panel=new(){Spacing=15};
+    readonly ListView history=new();
     readonly TextBlock status=Label("",15);
     readonly StackPanel result=new(){Spacing=7};
     readonly StackPanel inputs=new(){Spacing=7};
-    readonly Grid columns=new(){ColumnSpacing=8};
+    readonly Grid columns=new(){ColumnSpacing=8,RowSpacing=6};
     readonly Image photo=new(){MaxHeight=295,Stretch=Stretch.Uniform};
 
     readonly ComboBox count=new(){ItemsSource=new[]{"2 jogadores","3 jogadores","4 jogadores"},SelectedIndex=2};
@@ -46,21 +46,47 @@ sealed partial class Dashboard : Window
         layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
         var titleBar=new TitleBar{Title=Title};
-        var scroll=new ScrollViewer{Content=root,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
-        Grid.SetRow(scroll,1);
+        Grid.SetRow(root,1);
         layout.Children.Add(titleBar);
-        layout.Children.Add(scroll);
+        layout.Children.Add(root);
         Content=layout;
         SetTitleBar(titleBar);
-        var sidebar=new StackPanel{Spacing=16};
-        root.Children.Add(sidebar);
-        root.Children.Add(panel);
-        sidebar.Children.Add(Label("KART   /   64",30));
-        sidebar.Children.Add(ActionButton("+   Abrir foto ou print",async (_,_)=>await Run(Pick)));
-        sidebar.Children.Add(ActionButton("Cadastrar jogador",async (_,_)=>await Run(Register)));
-        sidebar.Children.Add(Label("Histórico",21));
+        root.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=212,MaxWidth=340});
+        root.ColumnDefinitions.Add(new(){Width=new GridLength(3,GridUnitType.Star)});
+        var sidebar=new Grid{RowSpacing=12};
+        sidebar.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        sidebar.RowDefinitions.Add(new());
+        sidebar.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        var actions=new StackPanel{Spacing=10};
+        var footer=Label("Dados salvos neste computador",13);
+        Grid.SetRow(history,1);
+        Grid.SetRow(footer,2);
+        sidebar.Children.Add(actions);
         sidebar.Children.Add(history);
-        sidebar.Children.Add(Label("Dados salvos neste computador",13));
+        sidebar.Children.Add(footer);
+        var scroll=new ScrollViewer{Content=panel,HorizontalContentAlignment=HorizontalAlignment.Stretch,
+            HorizontalScrollMode=ScrollMode.Enabled,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
+        Grid.SetColumn(scroll,1);
+        scroll.SizeChanged+=(_,e)=>panel.Width=e.NewSize.Width;
+        root.Children.Add(sidebar);
+        root.Children.Add(scroll);
+        actions.Children.Add(Label("KART   /   64",30));
+        void AddAction(string text,RoutedEventHandler handler){
+            var button=ActionButton(text,handler);
+            button.HorizontalAlignment=HorizontalAlignment.Stretch;
+            button.Height=42;
+            button.CornerRadius=new(8);
+            actions.Children.Add(button);
+        }
+        AddAction("Abrir foto ou print",async (_,_)=>await Run(Pick));
+        AddAction("Cadastrar jogador",async (_,_)=>await Run(Register));
+        actions.Children.Add(Label("Histórico",21));
+        root.SizeChanged+=(_,e)=>{
+            bool compact=e.NewSize.Width<980;
+            root.Padding=compact?new(12):new(24,16,24,20);
+            root.ColumnSpacing=compact?12:24;
+            photo.MaxHeight=Math.Clamp(e.NewSize.Height*0.35,180,480);
+        };
         panel.Children.Add(Label("Placar da partida",30));
         panel.Children.Add(result);
         panel.Children.Add(status);
@@ -69,14 +95,7 @@ sealed partial class Dashboard : Window
         history.SelectionChanged+=async (_,_)=>{
             if(!loading && history.SelectedItem is Match match) await Run(()=>Show(match));
         };
-        count.SelectionChanged+=(_,_)=>{
-            for(int i=0;i<fields.Count;i++)
-                fields[i].Row.Visibility=i<count.SelectedIndex+2?Visibility.Visible:Visibility.Collapsed;
-            foreach(var entry in fields)
-                entry.Counts[2].Visibility=count.SelectedIndex==0?Visibility.Collapsed:Visibility.Visible;
-            for(int i=0;i<columns.ColumnDefinitions.Count;i++)
-                columns.ColumnDefinitions[i].Width=new GridLength(i<count.SelectedIndex+2?1:0,GridUnitType.Star);
-        };
+        count.SelectionChanged+=(_,_)=>ArrangeInputs();
         root.Loaded+=async (_,_)=>await Run(async ()=>{
             await Task.Run(store.Init);
             profiles=await Task.Run(store.Profiles);
@@ -118,6 +137,7 @@ sealed partial class Dashboard : Window
         columns.Children.Clear();
         columns.ColumnDefinitions.Clear();
         fields.Clear();
+        panel.MinWidth=result.MinWidth=columns.MinWidth=0;
         photo.Source=null;
         status.Text=match.Title;
         var players=match.Players;
@@ -143,8 +163,9 @@ sealed partial class Dashboard : Window
         inputs.Children.Add(columns);
         for(int i=0;i<4;i++){
             var p=players.ElementAtOrDefault(i)??new("","",-1,-1,-1);
-            AddColumn(i,p);
+            AddColumn(p);
         }
+        ArrangeInputs();
         inputs.Children.Add(ActionButton("Salvar placar",async (_,_)=>await Run(Save)));
     }
     async Task Save(){
@@ -157,6 +178,26 @@ sealed partial class Dashboard : Window
         await Refresh(current);
         status.Text="Placar salvo neste computador.";
     }
+    static void Cell(Grid grid,FrameworkElement element,int row,int column){
+        Grid.SetRow(element,row);
+        Grid.SetColumn(element,column);
+        grid.Children.Add(element);
+    }
+    static void SetupTable(Grid grid,int players,params string[] labels){
+        grid.Children.Clear();
+        grid.RowDefinitions.Clear();
+        grid.ColumnDefinitions.Clear();
+        grid.ColumnDefinitions.Add(new(){Width=GridLength.Auto});
+        for(int i=0;i<players;i++)grid.ColumnDefinitions.Add(new());
+        for(int i=0;i<labels.Length;i++){
+            grid.RowDefinitions.Add(new(){Height=GridLength.Auto});
+            if(labels[i]=="")continue;
+            var label=Label(labels[i],14);
+            label.VerticalAlignment=VerticalAlignment.Center;
+            label.Opacity=0.8;
+            Cell(grid,label,i,0);
+        }
+    }
     void Display(Player[] players){
         var scores=Ranking.Calculate(players);
         result.Children.Clear();
@@ -165,32 +206,41 @@ sealed partial class Dashboard : Window
         title.Foreground=new SolidColorBrush(Color.FromArgb(255,255,208,87));
         result.Children.Add(title);
         result.Children.Add(Label($"{players.Sum(p=>p.First)} corridas     •     1º × 9      2º × 6      3º × 3      4º × 1",14));
-        var grid=new Grid{ColumnSpacing=8};
+        var grid=new Grid{ColumnSpacing=8,RowSpacing=8};
+        result.MinWidth=140*scores.Length;
+        panel.MinWidth=Math.Max(columns.MinWidth,result.MinWidth);
+        for(int i=0;i<6;i++)grid.RowDefinitions.Add(new(){Height=GridLength.Auto});
         result.Children.Add(grid);
         bool usesFavorite=false;
         foreach(var s in scores){
+            int column=grid.ColumnDefinitions.Count;
+            grid.ColumnDefinitions.Add(new());
             var p=s.Player;
             var name=CharacterName(p.Character);
             bool favorite=name==null && !string.IsNullOrWhiteSpace(p.Alias);
             if(favorite)name=CharacterName(profiles.FirstOrDefault(x=>Profile.Key(x.Name)==Profile.Key(p.Alias))?.Favorite);
             usesFavorite|=favorite && name!=null;
-            var card=new StackPanel{Spacing=5,Padding=new(6,12,6,12),CornerRadius=new(10),
+            var card=new Border{CornerRadius=new(10),
                 Background=new SolidColorBrush(Color.FromArgb(155,17,23,36))};
-            grid.ColumnDefinitions.Add(new());
-            Grid.SetColumn(card,grid.Children.Count);
-            grid.Children.Add(card);
-            void Line(string text,int size,bool highlight=false){
+            Grid.SetRowSpan(card,grid.RowDefinitions.Count);
+            Cell(grid,card,0,column);
+            void Line(int row,string text,int size,bool highlight=false){
                 var label=Label(text,size);
                 label.TextAlignment=TextAlignment.Center;
+                label.VerticalAlignment=VerticalAlignment.Center;
+                label.Margin=new(4,3,4,3);
                 if(highlight)label.Foreground=title.Foreground;
-                card.Children.Add(label);
+                Cell(grid,label,row,column);
             }
-            card.Children.Add(Portrait(name));
-            Line(name==null?"Não identificado":name+(favorite?" *":""),16);
-            Line(string.IsNullOrWhiteSpace(p.Alias)?"Sem jogador":p.Alias,15);
-            Line($"{s.Points} pts",22,s.Points==scores[0].Points);
-            Line($"1º   {p.First}     2º   {p.Second}",14);
-            Line($"3º   {p.Third}     4º   {s.Fourth}",14);
+            var portrait=Portrait(name);
+            portrait.Margin=new(6,12,6,0);
+            portrait.SizeChanged+=(_,e)=>portrait.Height=Math.Clamp(e.NewSize.Width*0.75,80,180);
+            Cell(grid,portrait,0,column);
+            Line(1,name==null?"Não identificado":name+(favorite?" *":""),16);
+            Line(2,string.IsNullOrWhiteSpace(p.Alias)?"Sem jogador":p.Alias,15);
+            Line(3,$"{s.Points} pts",22,s.Points==scores[0].Points);
+            Line(4,$"1º   {p.First}     2º   {p.Second}",14);
+            Line(5,$"3º   {p.Third}     4º   {s.Fourth}",14);
         }
         if(usesFavorite)result.Children.Add(Label("* Personagem preferido. A partida não informa qual foi usado.",13));
     }
