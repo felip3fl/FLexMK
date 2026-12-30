@@ -12,7 +12,7 @@ sealed class ResultViewModel
     {
         this.profiles = profiles;
         Scores = Ranking.Calculate(players);
-        var winners = Scores.Where(score => score.Points == Scores[0].Points).Select(score => score.Player.Name).ToArray();
+        var winners = Scores.Where(score => score.Points == Scores[0].Points).Select(score => score.DisplayName).ToArray();
         Title = (winners.Length > 1 ? "Empate  ·  " : "Vitória  ·  ") + string.Join(" e ", winners) + "   /   " + Scores[0].Points + " pts";
         var weights = Scores[0].Placements.Select((place, index) => $"{Medals[index]} × {place.Weight}");
         Summary = $"{players.Sum(player => player.First)} corridas     •     " + string.Join("      ", weights);

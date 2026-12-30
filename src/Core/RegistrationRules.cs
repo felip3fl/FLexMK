@@ -5,9 +5,10 @@ public static class RegistrationRules
     public static void ValidatePlayers(Player[] players, IEnumerable<Profile> profiles)
     {
         var names = profiles.Select(p => p.Name).ToHashSet();
-        if (players.Any(p => !names.Contains(p.Alias)))
-            throw new InvalidDataException("Selecione um jogador cadastrado em cada coluna.");
-        if (players.Select(p => Profile.Key(p.Alias)).Distinct().Count() != players.Length)
+        var selected = players.Where(p => !string.IsNullOrWhiteSpace(p.Alias)).Select(p => p.Alias).ToArray();
+        if (selected.Any(alias => !names.Contains(alias)))
+            throw new InvalidDataException("Escolha um jogador cadastrado ou mantenha o nome padrão.");
+        if (selected.Select(Profile.Key).Distinct().Count() != selected.Length)
             throw new InvalidDataException("Selecione jogadores diferentes em cada coluna.");
         var characters = players.Select(p => Profile.CharacterName(p.Character)).Where(c => c != null).ToArray();
         if (characters.Distinct().Count() != characters.Length)

@@ -63,7 +63,7 @@ sealed partial class Dashboard
             portrait.SizeChanged += (_, e) => portrait.Height = Math.Clamp(e.NewSize.Width * 0.75, 80, 180);
             Cell(grid, portrait, 0, column);
             Line(1, name == null ? "Não identificado" : name + (favorite ? " *" : ""), 16);
-            Line(2, string.IsNullOrWhiteSpace(p.Alias) ? "Sem jogador" : p.Name, 15);
+            Line(2, s.DisplayName, 15);
             Line(3, $"{s.Points} pts", 22, s.Points == scores[0].Points);
             for (int i = 0; i < s.Placements.Length; i++)
             {

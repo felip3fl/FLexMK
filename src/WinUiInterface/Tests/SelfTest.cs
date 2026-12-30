@@ -140,7 +140,13 @@ static class SelfTest
                 {
                     Alias = "Teste"
                 };
-                Reject(() => store.Save(id, players));
+                store.Save(id, players);
+                if (!store.History().First().Players.SequenceEqual(players))
+                    throw new Exception("Falha ao salvar uma partida com cadastro parcial.");
+                var unknown = players.ToArray();
+                unknown[1] = unknown[1] with { Alias = "Sem cadastro de teste" };
+                Reject(() => store.Save(id, unknown));
+
                 players[1] = players[1] with
                 {
                     Alias = "Teste"
@@ -178,7 +184,17 @@ static class SelfTest
             Reject(() => new PlayerInput("Mario", "Teste", [double.NaN, 0, 0]).ToPlayer(2));
             if (new PlayerInput("DK", "Teste", [1, 2, double.NaN]).ToPlayer(2) != new Player("Donkey Kong", "Teste", 1, 2, 0))
                 throw new Exception("Edição de dois jogadores divergente.");
+            var guests = new ResultViewModel([new("", "", 0, 1, 0), new("", "", 1, 0, 0)], []);
+            if (!guests.Title.Contains("Jogador 2") || !guests.Scores.Select(s => s.DisplayName).SequenceEqual(["Jogador 2", "Jogador 1"]))
+                throw new Exception("A numeração dos jogadores deve seguir as colunas originais.");
+            var tie = new ResultViewModel([new("", "Ana", 1, 1, 0), new("", "", 1, 1, 0)], []);
+            if (!tie.Title.Contains("ANA e Jogador 2"))
+                throw new Exception("Empate sem o nome do jogador não cadastrado.");
             await new Dashboard(model).CheckSelections();
+            var profileCount = store.Profiles().Count;
+            store.Init();
+            if (store.Profiles().Count != profileCount)
+                throw new Exception("Os nomes padrão não devem virar cadastros.");
             File.WriteAllText("test.log", "OK");
         }
         finally
@@ -206,6 +222,17 @@ sealed partial class Dashboard
             await model.Run(Save);
             if (!model.Current.Players.SequenceEqual(original) || status.Text != "Placar salvo neste computador.")
                 throw new Exception("O editor alterou o placar salvo. " + model.Status);
+
+            foreach (var entry in fields.Take(3))
+                entry.Person.SelectedIndex = 0;
+            await model.Run(Save);
+            if (model.Current.Players.Any(p => !string.IsNullOrEmpty(p.Alias)) || status.Text != "Placar salvo neste computador.")
+                throw new Exception("Falha ao salvar sem selecionar jogadores. " + model.Status);
+            var cards = result.Children.OfType<Microsoft.UI.Xaml.Controls.Grid>().Single();
+            var labels = cards.Children.OfType<Microsoft.UI.Xaml.Controls.TextBlock>().Select(label => label.Text).ToArray();
+            for (int i = 0; i < 3; i++)
+                if ((string)fields[i].Person.SelectedItem != $"Jogador {i + 1}" || !labels.Contains($"Jogador {i + 1}"))
+                    throw new Exception("Nome padrão incorreto ao reabrir a partida.");
         }
 
         var imported = model.History.Last(match => !match.HasPhoto);

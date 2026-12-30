@@ -10,7 +10,7 @@ sealed record SelectionViewModel(string Person, string Character, bool UseFavori
 
     public static void Update(SelectionViewModel[] active, List<Profile> profiles)
     {
-        Filter(active, profiles.Select(p => Profile.Key(p.Name)), item => item.Person, (item, options, value) =>
+        Filter(active, profiles.Select(p => Profile.Key(p.Name)), item => item.Person, Player.DefaultName, (item, options, value) =>
         {
             item.People = options;
             item.SelectedPerson = value;
@@ -26,21 +26,22 @@ sealed record SelectionViewModel(string Person, string Character, bool UseFavori
             return !reserved.Contains(favorite) && favorites.Count(value => value == favorite) == 1 ? favorite : null;
         }
 
-        Filter(active, Profile.Characters, RequestedCharacter, (item, options, value) =>
+        Filter(active, Profile.Characters, RequestedCharacter, _ => Empty, (item, options, value) =>
         {
             item.Characters = options;
             item.SelectedCharacter = value;
         });
     }
 
-    static void Filter(SelectionViewModel[] active, IEnumerable<string> choices, Func<SelectionViewModel, string> requested, Action<SelectionViewModel, string[], string> apply)
+    static void Filter(SelectionViewModel[] active, IEnumerable<string> choices, Func<SelectionViewModel, string> requested, Func<int, string> placeholder, Action<SelectionViewModel, string[], string> apply)
     {
         var taken = new HashSet<string>();
         var selected = active.Select(requested).Select(value => !string.IsNullOrEmpty(value) && value != Empty && taken.Add(value) ? value : Empty).ToArray();
         for (int i = 0; i < active.Length; i++)
         {
-            var options = choices.Where(value => value == selected[i] || !taken.Contains(value)).Prepend(Empty).ToArray();
-            apply(active[i], options, selected[i]);
+            var empty = placeholder(i);
+            var options = choices.Where(value => value == selected[i] || !taken.Contains(value)).Prepend(empty).ToArray();
+            apply(active[i], options, selected[i] == Empty ? empty : selected[i]);
         }
     }
 

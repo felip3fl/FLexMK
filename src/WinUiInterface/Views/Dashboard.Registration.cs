@@ -98,7 +98,7 @@ sealed partial class Dashboard
         try
         {
             var active = fields.Take(count.SelectedIndex + 2).ToArray();
-            var selections = active.Select(entry => new SelectionViewModel((string)entry.Person.SelectedItem, (string)entry.Character.SelectedItem, entry.UseFavorite)).ToArray();
+            var selections = active.Select(entry => new SelectionViewModel(entry.Person.SelectedIndex > 0 ? (string)entry.Person.SelectedItem : null, (string)entry.Character.SelectedItem, entry.UseFavorite)).ToArray();
             SelectionViewModel.Update(selections, profiles);
             for (int i = 0; i < active.Length; i++)
             {
@@ -145,8 +145,8 @@ sealed partial class Dashboard
         var person = new ComboBox
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
-            PlaceholderText = "Jogador",
-            ItemsSource = profiles.Select(x => Profile.Key(x.Name)).Prepend("Selecione").ToArray()
+            PlaceholderText = Player.DefaultName(fields.Count),
+            ItemsSource = profiles.Select(x => Profile.Key(x.Name)).Prepend(Player.DefaultName(fields.Count)).ToArray()
         };
         person.SelectedIndex = SelectionViewModel.SuggestedIndex(profiles, p, suggestPlayer);
         var detected = CharacterName(p.Character);
