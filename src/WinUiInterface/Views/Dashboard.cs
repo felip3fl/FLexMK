@@ -12,8 +12,7 @@ sealed partial class Dashboard : Window
     readonly DashboardViewModel model;
     readonly Grid root = new()
     {
-        ColumnSpacing = 24,
-        Padding = new(24, 16, 24, 20)
+        RequestedTheme = ElementTheme.Dark
     };
     readonly StackPanel panel = new()
     {
@@ -84,7 +83,7 @@ sealed partial class Dashboard : Window
 
     void ConfigureWindow()
     {
-        Title = "Mario Kart 64  •  Placar local";
+        Title = "Placar";
         ExtendsContentIntoTitleBar = true;
         SystemBackdrop = new DesktopAcrylicBackdrop();
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Material", "Placar.ico"));
@@ -93,27 +92,18 @@ sealed partial class Dashboard : Window
 
     void BuildLayout()
     {
-        var layout = new Grid
-        {
-            RequestedTheme = ElementTheme.Dark,
-            Background = new SolidColorBrush(Color.FromArgb(255, 17, 23, 36))
-            {
-                Opacity = 0.5
-            }
-        };
-        layout.RowDefinitions.Add(new() { Height = GridLength.Auto });
-        layout.RowDefinitions.Add(new() { Height = new GridLength(1, GridUnitType.Star) });
-        var titleBar = new TitleBar
-        {
-            Title = Title
-        };
-        Grid.SetRow(root, 1);
-        layout.Children.Add(titleBar);
-        layout.Children.Add(root);
-        Content = layout;
-        SetTitleBar(titleBar);
-        root.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star), MinWidth = 212, MaxWidth = 340 });
+        root.ColumnDefinitions.Add(new() { Width = new GridLength(1, GridUnitType.Star), MinWidth = 236, MaxWidth = 388 });
         root.ColumnDefinitions.Add(new() { Width = new GridLength(3, GridUnitType.Star) });
+        var main = new Grid
+        {
+            Background = new SolidColorBrush(Color.FromArgb(128, 17, 23, 36))
+        };
+        main.RowDefinitions.Add(new() { Height = GridLength.Auto });
+        main.RowDefinitions.Add(new());
+        var titleBar = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+        titleBar.Children.Add(Label("Placar da partida", 30));
+        Grid.SetColumn(main, 1);
+        main.Children.Add(titleBar);
         var sidebar = new Grid
         {
             RowSpacing = 12
@@ -138,10 +128,13 @@ sealed partial class Dashboard : Window
             HorizontalScrollMode = ScrollMode.Enabled,
             HorizontalScrollBarVisibility = ScrollBarVisibility.Auto
         };
-        Grid.SetColumn(scroll, 1);
+        Grid.SetRow(scroll, 1);
         scroll.SizeChanged += (_, e) => panel.Width = e.NewSize.Width;
         root.Children.Add(sidebar);
-        root.Children.Add(scroll);
+        main.Children.Add(scroll);
+        root.Children.Add(main);
+        Content = root;
+        SetTitleBar(titleBar);
         var heading = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -171,11 +164,11 @@ sealed partial class Dashboard : Window
         root.SizeChanged += (_, e) =>
         {
             bool compact = e.NewSize.Width < 980;
-            root.Padding = compact ? new(12) : new(24, 16, 24, 20);
-            root.ColumnSpacing = compact ? 12 : 24;
+            sidebar.Padding = compact ? new(12) : new(20, 16, 20, 20);
+            titleBar.Padding = compact ? new(12, 12, 144, 0) : new(24, 16, 144, 0);
+            scroll.Margin = compact ? new(12, 15, 12, 12) : new(24, 15, 24, 20);
             photo.MaxHeight = Math.Clamp(e.NewSize.Height * 0.35, 180, 480);
         };
-        panel.Children.Add(Label("Placar da partida", 30));
         panel.Children.Add(result);
         panel.Children.Add(status);
         photoFrame.Child = photo;
