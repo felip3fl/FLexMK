@@ -45,13 +45,22 @@ sealed record SelectionViewModel(string Person, string Character, bool UseFavori
         }
     }
 
-    public static int SuggestedIndex(List<Profile> profiles, Player player, bool suggest)
+    public static Player[] SuggestPlayers(Player[] players, List<Profile> profiles)
     {
-        var index = profiles.FindIndex(profile => Profile.Key(profile.Name) == Profile.Key(player.Alias));
-        var detected = Profile.CharacterName(player.Character);
-        if (index >= 0 || !suggest || detected == null)
-            return index + 1;
-        var matches = profiles.Where(profile => profile.Favorite == detected).ToArray();
-        return matches.Length == 1 ? profiles.IndexOf(matches[0]) + 1 : 0;
+        return players.Select(Suggest).ToArray();
+
+        Player Suggest(Player player)
+        {
+            var character = Profile.CharacterName(player.Character);
+            if (character == null || !string.IsNullOrWhiteSpace(player.Alias))
+                return player;
+            if (players.Count(other => Profile.CharacterName(other.Character) == character) != 1)
+                return player;
+
+            var matches = profiles.Where(profile => Profile.CharacterName(profile.Favorite) == character).ToArray();
+            if (matches.Length != 1 || players.Any(other => Profile.Key(other.Alias ?? "") == Profile.Key(matches[0].Name)))
+                return player;
+            return player with { Alias = matches[0].Name };
+        }
     }
 }

@@ -1,5 +1,8 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Automation;
+using Microsoft.UI.Xaml.Media;
+using Windows.UI;
 
 namespace Placar;
 
@@ -7,7 +10,10 @@ sealed partial class Dashboard
 {
     List<Profile> profiles => model.Profiles;
 
-    record Entry(Border Preview, ComboBox Person, ComboBox Character, NumberBox[] Counts)
+    const int MinPlayers = 2;
+    const int MaxPlayers = 4;
+
+    record Entry(Border Preview, Button Remove, ComboBox Person, ComboBox Character, NumberBox[] Counts)
     {
         public bool UseFavorite { get; set; }
     }
@@ -97,14 +103,13 @@ sealed partial class Dashboard
         updatingOptions = true;
         try
         {
-            var active = fields.Take(count.SelectedIndex + 2).ToArray();
-            var selections = active.Select(entry => new SelectionViewModel(entry.Person.SelectedIndex > 0 ? (string)entry.Person.SelectedItem : null, (string)entry.Character.SelectedItem, entry.UseFavorite)).ToArray();
+            var selections = fields.Select(entry => new SelectionViewModel(entry.Person.SelectedIndex > 0 ? (string)entry.Person.SelectedItem : null, (string)entry.Character.SelectedItem, entry.UseFavorite)).ToArray();
             SelectionViewModel.Update(selections, profiles);
-            for (int i = 0; i < active.Length; i++)
+            for (int i = 0; i < fields.Count; i++)
             {
                 var selection = selections[i];
-                Apply(active[i].Person, selection.People, selection.SelectedPerson);
-                Apply(active[i].Character, selection.Characters, selection.SelectedCharacter);
+                Apply(fields[i].Person, selection.People, selection.SelectedPerson);
+                Apply(fields[i].Character, selection.Characters, selection.SelectedCharacter);
             }
 
             static void Apply(ComboBox box, string[] options, string selected)
@@ -120,27 +125,51 @@ sealed partial class Dashboard
         }
     }
 
+    void AddPlayer()
+    {
+        if (fields.Count >= MaxPlayers)
+            return;
+        AddColumn(new("", "", -1, -1, -1));
+        ArrangeInputs();
+    }
+
+    void RemovePlayer(Entry entry)
+    {
+        if (fields.Count <= MinPlayers || !fields.Remove(entry))
+            return;
+        ArrangeInputs();
+    }
+
     void ArrangeInputs()
     {
-        if (fields.Count == 0 || count.SelectedIndex < 0)
-            return;
-        int players = count.SelectedIndex + 2;
+        int players = fields.Count;
         RefreshOptions();
         columns.MinWidth = 112 + 150 * players;
         panel.MinWidth = Math.Max(columns.MinWidth, result.MinWidth);
         SetupTable(columns, players, "", "Personagem", "Jogador", "1º lugar", "2º lugar", players == 2 ? "" : "3º lugar");
+        addPlayer.IsEnabled = players < MaxPlayers;
+        Cell(columns, addPlayer, 0, 0);
         for (int i = 0; i < players; i++)
         {
             var entry = fields[i];
+            entry.Person.PlaceholderText = Player.DefaultName(i);
+            entry.Remove.IsEnabled = players > MinPlayers;
+            var removeLabel = $"Remover jogador {i + 1}";
+            AutomationProperties.SetName(entry.Remove, removeLabel);
+            ToolTipService.SetToolTip(entry.Remove, removeLabel);
             Cell(columns, entry.Preview, 0, i + 1);
+            Cell(columns, entry.Remove, 0, i + 1);
             Cell(columns, entry.Character, 1, i + 1);
             Cell(columns, entry.Person, 2, i + 1);
             for (int j = 0; j < Math.Min(players, 3); j++)
+            {
+                AutomationProperties.SetName(entry.Counts[j], $"Jogador {i + 1}, {j + 1}º lugar");
                 Cell(columns, entry.Counts[j], j + 3, i + 1);
+            }
         }
     }
 
-    void AddColumn(Player p, bool suggestPlayer = false)
+    void AddColumn(Player p)
     {
         var person = new ComboBox
         {
@@ -148,7 +177,7 @@ sealed partial class Dashboard
             PlaceholderText = Player.DefaultName(fields.Count),
             ItemsSource = profiles.Select(x => Profile.Key(x.Name)).Prepend(Player.DefaultName(fields.Count)).ToArray()
         };
-        person.SelectedIndex = SelectionViewModel.SuggestedIndex(profiles, p, suggestPlayer);
+        person.SelectedIndex = profiles.FindIndex(profile => Profile.Key(profile.Name) == Profile.Key(p.Alias ?? "")) + 1;
         var detected = CharacterName(p.Character);
         var character = new ComboBox
         {
@@ -172,13 +201,26 @@ sealed partial class Dashboard
                 Value = values[j] < 0 ? double.NaN : values[j],
                 HorizontalAlignment = HorizontalAlignment.Stretch
             };
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(numbers[j], $"Jogador {fields.Count + 1}, {j + 1}º lugar");
         }
 
-        var entry = new Entry(preview, person, character, numbers)
+        var remove = new Button
+        {
+            Content = new FontIcon { Glyph = "\uE711", FontSize = 12 },
+            HorizontalAlignment = HorizontalAlignment.Right,
+            VerticalAlignment = VerticalAlignment.Top,
+            Margin = new(0, 5, 5, 0),
+            Width = 26,
+            Height = 26,
+            Padding = new(0),
+            CornerRadius = new(13),
+            Background = new SolidColorBrush(Color.FromArgb(255, 197, 43, 56)),
+            Foreground = new SolidColorBrush(Microsoft.UI.Colors.White)
+        };
+        var entry = new Entry(preview, remove, person, character, numbers)
         {
             UseFavorite = detected == null
         };
+        remove.Click += (_, _) => RemovePlayer(entry);
         character.SelectionChanged += (_, _) =>
         {
             preview.Child = Portrait(CharacterName((string)character.SelectedItem));

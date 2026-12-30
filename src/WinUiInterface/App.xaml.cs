@@ -32,10 +32,17 @@ public partial class App : Application
         window.Activate();
     }
 
-    static IStore OpenStore()
+    internal static string DataDirectory()
     {
         var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
-        var dir = File.Exists(Path.Combine(project, "Placar.sln")) ? Path.Combine(project, "Dados") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlacarKart");
+        if (File.Exists(Path.Combine(project, "FLexMK.sln")) || File.Exists(Path.Combine(project, "Placar.sln")))
+            return Path.Combine(project, "Dados");
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlacarKart");
+    }
+
+    static IStore OpenStore()
+    {
+        var dir = DataDirectory();
         Directory.CreateDirectory(dir);
         return new Store(Path.Combine(dir, "placar.db"));
     }

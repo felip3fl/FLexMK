@@ -43,15 +43,17 @@ sealed partial class Dashboard : Window
         MaxHeight = 295,
         Stretch = Stretch.Uniform
     };
-    readonly ComboBox count = new()
+    readonly Button addPlayer = new()
     {
-        ItemsSource = new[]
-        {
-            "2 jogadores",
-            "3 jogadores",
-            "4 jogadores"
-        },
-        SelectedIndex = 2
+        Content = new FontIcon { Glyph = "\uE710", FontSize = 18 },
+        Background = new SolidColorBrush(Color.FromArgb(255, 21, 125, 87)),
+        Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+        HorizontalAlignment = HorizontalAlignment.Center,
+        VerticalAlignment = VerticalAlignment.Center,
+        Width = 40,
+        Height = 40,
+        Padding = new(0),
+        CornerRadius = new(20)
     };
     static TextBlock Label(string text, int size = 16) => new()
     {
@@ -187,7 +189,9 @@ sealed partial class Dashboard : Window
             if (!model.Busy && history.SelectedItem is Match match)
                 await model.Run(() => model.Select(match));
         };
-        count.SelectionChanged += (_, _) => ArrangeInputs();
+        addPlayer.Click += (_, _) => AddPlayer();
+        ToolTipService.SetToolTip(addPlayer, "Adicionar jogador");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(addPlayer, "Adicionar jogador");
         root.Loaded += async (_, _) => await model.Run(model.Initialize);
     }
 
@@ -268,22 +272,19 @@ sealed partial class Dashboard : Window
     void BuildEditor()
     {
         var players = model.Players;
-        var match = model.Current;
-        count.SelectedIndex = players.Length >= 2 ? players.Length - 2 : 2;
-        inputs.Children.Add(count);
+        int playerCount = players.Length < MinPlayers ? MaxPlayers : Math.Min(players.Length, MaxPlayers);
         inputs.Children.Add(columns);
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < playerCount; i++)
         {
             var p = players.ElementAtOrDefault(i) ?? new("", "", -1, -1, -1);
-            bool uniqueRead = match.Players == null && CharacterName(p.Character) is string detected && players.Count(x => CharacterName(x.Character) == detected) == 1;
-            AddColumn(p, uniqueRead);
+            AddColumn(p);
         }
 
         ArrangeInputs();
         inputs.Children.Add(ActionButton("Salvar placar", async (_, _) => await model.Run(Save)));
     }
 
-    Task Save() => model.Save(fields.Select(entry => new PlayerInput((string)entry.Character.SelectedItem, SelectedProfile(entry)?.Name, entry.Counts.Select(number => number.Value).ToArray())), count.SelectedIndex + 2);
+    Task Save() => model.Save(fields.Select(entry => new PlayerInput((string)entry.Character.SelectedItem, SelectedProfile(entry)?.Name, entry.Counts.Select(number => number.Value).ToArray())), fields.Count);
     static void Cell(Grid grid, FrameworkElement element, int row, int column)
     {
         Grid.SetRow(element, row);

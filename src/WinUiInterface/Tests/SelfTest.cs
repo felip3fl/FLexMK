@@ -65,6 +65,8 @@ static class SelfTest
     public static async Task Run()
     {
 
+        if (App.DataDirectory() != Path.GetFullPath("Dados"))
+            throw new Exception("A execução pelo projeto deve usar os cadastros da pasta Dados.");
         var webp = Convert.FromBase64String("UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAcQ9Y/+ByKi/wEA");
         var png = await PhotoDecoder.Decode(webp);
         await CheckPhotoDates(png);
@@ -224,7 +226,7 @@ sealed partial class Dashboard
         {
             if (photoFrame.Background is not Microsoft.UI.Xaml.Media.ImageBrush { ImageSource: not null, Stretch: Microsoft.UI.Xaml.Media.Stretch.UniformToFill } || photo.Stretch != Microsoft.UI.Xaml.Media.Stretch.Uniform)
                 throw new Exception("A prévia deve mostrar a foto inteira sobre o fundo ampliado.");
-            if (photo.Source == null || fields.Count != 4 || count.SelectedIndex != 1)
+            if (photo.Source == null || fields.Count != 3)
                 throw new Exception("Editor de foto incompleto. " + model.Status);
 
             var original = model.Current.Players;
@@ -250,15 +252,60 @@ sealed partial class Dashboard
             throw new Exception("A troca de partida não atualizou o painel.");
     }
 
+    async Task CheckPhotoSuggestions()
+    {
+        const string file = "20261225_181408.heic";
+        var photo = await File.ReadAllBytesAsync(Path.Combine("Material", file));
+        await model.Run(() => model.Import(photo, file, new MatchDate(new DateOnly(2026, 12, 25))));
+        var yoshi = fields.Single(entry => (string)entry.Character.SelectedItem == "Yoshi");
+        if (SelectedProfile(yoshi)?.Name != "Teste" || model.Players.Single(p => p.Character == "Yoshi").Alias != "Teste")
+            throw new Exception("A foto nova deve sugerir o jogador de Yoshi no editor e no placar.");
+        if (model.Current.Players != null)
+            throw new Exception("A sugestão não deve salvar a partida automaticamente.");
+        await model.Run(() => model.Select(model.History.Last(match => !match.HasPhoto)));
+    }
+
+    void CheckPlayerButtons()
+    {
+        if (addPlayer.IsEnabled || fields.Any(entry => !entry.Remove.IsEnabled))
+            throw new Exception("Com quatro jogadores só deve ser possível remover.");
+        AddPlayer();
+        if (fields.Count != 4)
+            throw new Exception("O placar não pode ter mais de quatro jogadores.");
+
+        var third = fields[2];
+        third.Character.SelectedItem = "Peach";
+        third.Counts[0].Value = 7;
+        RemovePlayer(fields[1]);
+        if (fields[1] != third || (string)third.Character.SelectedItem != "Peach" || third.Counts[0].Value != 7 ||
+            (string)third.Person.SelectedItem != "Jogador 2" || !third.Person.Items.Contains("ANA"))
+            throw new Exception("Remover a coluna do meio deve preservar as demais e liberar o jogador removido.");
+
+        RemovePlayer(fields[2]);
+        RemovePlayer(third);
+        if (fields.Count != 2 || fields.Any(entry => entry.Remove.IsEnabled) || !addPlayer.IsEnabled || columns.Children.Contains(third.Counts[2]))
+            throw new Exception("Com dois jogadores a remoção e a terceira colocação devem ficar indisponíveis.");
+
+        AddPlayer();
+        if (fields.Count != 3 || !columns.Children.Contains(third.Counts[2]) || fields.Any(entry => !entry.Remove.IsEnabled) ||
+            fields[2].Character.Items.Contains("Peach") || !double.IsNaN(fields[2].Counts[0].Value))
+            throw new Exception("O novo jogador deve começar em branco e respeitar os personagens em uso.");
+        AddPlayer();
+        if (fields.Count != 4 || addPlayer.IsEnabled)
+            throw new Exception("Adicionar o quarto jogador deve desabilitar o botão de inclusão.");
+    }
+
     internal async Task CheckSelections()
     {
         try
         {
             await CheckHistory();
+            await CheckPhotoSuggestions();
             profiles.Clear();
             profiles.AddRange([new("João", "Mario"), new("Ana", "Mario"), new("Felipe", "Toad")]);
-            AddColumn(new("Toad", "", 2, 1, 0), true);
-            AddColumn(new("Mario", "", 1, 2, 0), true);
+            var suggestions = SelectionViewModel.SuggestPlayers([new("Toad", "", 2, 1, 0), new("Mario", "", 1, 2, 0)], profiles);
+            foreach (var player in suggestions)
+                AddColumn(player);
             AddColumn(new("Yoshi", "Felipe", 0, 0, 0));
             if (SelectedProfile(fields[0])?.Name != "Felipe" || SelectedProfile(fields[1]) != null || (string)fields[1].Character.SelectedItem != "Mario")
                 throw new Exception("A foto deve sugerir somente o jogador com preferência exclusiva.");
@@ -279,14 +326,7 @@ sealed partial class Dashboard
             first.Person.SelectedIndex = 0;
             if (!second.Person.Items.Contains("JOÃO") || (string)second.Character.SelectedItem != "Mario")
                 throw new Exception("Opções não liberadas após desmarcar o jogador.");
-            fields[2].Character.SelectedItem = "Peach";
-            count.SelectedIndex = 0;
-            if (!first.Character.Items.Contains("Peach"))
-                throw new Exception("Coluna oculta bloqueou personagem.");
-            first.Character.SelectedItem = "Peach";
-            count.SelectedIndex = 2;
-            if (fields[2].Character.SelectedIndex != 0 || (string)first.Character.SelectedItem != "Peach")
-                throw new Exception("Personagem duplicado ao reativar coluna.");
+            CheckPlayerButtons();
         }
         finally
         {

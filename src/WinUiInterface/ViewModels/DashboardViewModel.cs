@@ -81,7 +81,8 @@ sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
             Report("Lendo as colocações…");
             try
             {
-                Players = await Task.Run(() => PhotoReader.Read(Photo));
+                var detected = await Task.Run(() => PhotoReader.Read(Photo));
+                Players = SelectionViewModel.SuggestPlayers(detected, Profiles);
                 Ranking.Calculate(Players);
                 valid = true;
                 Notify(nameof(Players));
