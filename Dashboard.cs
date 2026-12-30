@@ -30,15 +30,26 @@ sealed partial class Dashboard : Window
     }
     public Dashboard(){
         Title="Mario Kart 64  •  Placar local";
+        ExtendsContentIntoTitleBar=true;
         AppWindow.Resize(new(1120,880));
         var project=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../.."));
         var dir=File.Exists(Path.Combine(project,"Placar.csproj")) ? Path.Combine(project,"Dados") :
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PlacarKart");
         Directory.CreateDirectory(dir);
         store=new(Path.Combine(dir,"placar.db"));
-        root.RequestedTheme=ElementTheme.Dark;
-        root.Background=new SolidColorBrush(Color.FromArgb(255,17,23,36));
-        Content=new ScrollViewer{Content=root,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
+        var layout=new Grid{
+            RequestedTheme=ElementTheme.Dark,
+            Background=new SolidColorBrush(Color.FromArgb(255,17,23,36))
+        };
+        layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
+        var titleBar=new TitleBar{Title=Title};
+        var scroll=new ScrollViewer{Content=root,HorizontalScrollBarVisibility=ScrollBarVisibility.Auto};
+        Grid.SetRow(scroll,1);
+        layout.Children.Add(titleBar);
+        layout.Children.Add(scroll);
+        Content=layout;
+        SetTitleBar(titleBar);
         var sidebar=new StackPanel{Spacing=16};
         root.Children.Add(sidebar);
         root.Children.Add(panel);
