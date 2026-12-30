@@ -34,6 +34,11 @@ sealed partial class Dashboard : Window
         ColumnSpacing = 8,
         RowSpacing = 6
     };
+    static readonly CornerRadius CardCornerRadius = new(10);
+    readonly Border photoFrame = new()
+    {
+        CornerRadius = CardCornerRadius
+    };
     readonly Image photo = new()
     {
         MaxHeight = 295,
@@ -159,7 +164,8 @@ sealed partial class Dashboard : Window
         panel.Children.Add(Label("Placar da partida", 30));
         panel.Children.Add(result);
         panel.Children.Add(status);
-        panel.Children.Add(photo);
+        photoFrame.Child = photo;
+        panel.Children.Add(photoFrame);
         panel.Children.Add(inputs);
     }
 
@@ -231,6 +237,7 @@ sealed partial class Dashboard : Window
         fields.Clear();
         panel.MinWidth = result.MinWidth = columns.MinWidth = 0;
         photo.Source = null;
+        photoFrame.Background = null;
         if (model.Players != null)
             Display(model.Players);
     }
@@ -243,6 +250,7 @@ sealed partial class Dashboard : Window
         };
         using (var stream = new MemoryStream(data).AsRandomAccessStream())
             await bitmap.SetSourceAsync(stream);
+        photoFrame.Background = await PhotoBackground.Create(data);
         photo.Source = bitmap;
     }
 

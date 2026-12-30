@@ -215,6 +215,8 @@ sealed partial class Dashboard
 
         if (model.Current.HasPhoto)
         {
+            if (photoFrame.Background is not Microsoft.UI.Xaml.Media.ImageBrush { ImageSource: not null, Stretch: Microsoft.UI.Xaml.Media.Stretch.UniformToFill } || photo.Stretch != Microsoft.UI.Xaml.Media.Stretch.Uniform)
+                throw new Exception("A prévia deve mostrar a foto inteira sobre o fundo ampliado.");
             if (photo.Source == null || fields.Count != 4 || count.SelectedIndex != 1)
                 throw new Exception("Editor de foto incompleto. " + model.Status);
 
@@ -237,7 +239,7 @@ sealed partial class Dashboard
 
         var imported = model.History.Last(match => !match.HasPhoto);
         history.SelectedItem = imported;
-        if (model.Current != imported || photo.Source != null || fields.Count != 0 || status.Text != imported.Title)
+        if (model.Current != imported || photo.Source != null || photoFrame.Background != null || fields.Count != 0 || status.Text != imported.Title)
             throw new Exception("A troca de partida não atualizou o painel.");
     }
 

@@ -42,7 +42,7 @@ sealed partial class Dashboard
             usesFavorite |= favorite;
             var card = new Border
             {
-                CornerRadius = new(10),
+                CornerRadius = CardCornerRadius,
                 Background = new SolidColorBrush(Color.FromArgb(155, 17, 23, 36))
             };
             Grid.SetRowSpan(card, grid.RowDefinitions.Count);
