@@ -2,7 +2,7 @@
   <PropertyGroup>
     <AssemblyName>Placar</AssemblyName>
     <RootNamespace>Placar</RootNamespace>
-    <DefaultItemExcludes>$(DefaultItemExcludes);Core/**;Infra/**</DefaultItemExcludes>
+    <BaseOutputPath>../../bin/</BaseOutputPath>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
     <WindowsSdkPackageVersion>10.0.26100.57</WindowsSdkPackageVersion>
@@ -18,12 +18,12 @@
     <RestoreSources>$(UserProfile)\.nuget\packages</RestoreSources>
   </PropertyGroup>
   <ItemGroup>
-    <ProjectReference Include="Core/Core.csproj" />
-    <ProjectReference Include="Infra/Infra.csproj" />
-    <Content Include="Personagens\*.png" CopyToOutputDirectory="PreserveNewest" />
+    <ProjectReference Include="../Core/Core.csproj" />
+    <ProjectReference Include="../Infra/Infra.csproj" />
+    <Content Include="../../Personagens/*.png" Link="Personagens/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <PackageReference Include="Microsoft.WindowsAppSDK" Version="1.8.260209005" />
     <PackageReference Include="Microsoft.Windows.SDK.BuildTools" Version="10.0.26100.7705" />
-    <Content Include="patterns.bin" CopyToOutputDirectory="PreserveNewest" />
-    <Content Include="Material\*.xlsx" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../patterns.bin" Link="patterns.bin" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="../../Material/*.xlsx" Link="Material/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

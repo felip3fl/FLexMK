@@ -1,5 +1,7 @@
 # Placar local
 
+Abra a solução Placar.sln no Visual Studio e selecione WinUiInterface como projeto de inicialização. Os três projetos ficam em pastas próprias dentro de src. Para compilar pelo terminal, execute dotnet build Placar.sln na raiz do repositório.
+
 Dê dois cliques em `Abrir.cmd` para iniciar. Se o executável estiver ausente, o script recompila o aplicativo offline. Também é possível abrir diretamente o executável em `bin\Debug\net11.0-windows10.0.26100.0\win-x64\Placar.exe`. Para recompilar e abrir, execute Compilar.cmd. A compilação usa o SDK .NET 11 e os pacotes já presentes em %USERPROFILE%\.nuget\packages. Não há fontes remotas configuradas.
 
 Em **Cadastrar jogador**, digite um nome e escolha um personagem preferido, se desejar. Para mudar a preferência, selecione um cadastro existente. O aplicativo também cadastra os nomes do histórico e ignora diferenças entre maiúsculas e minúsculas.

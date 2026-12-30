@@ -35,7 +35,7 @@ public partial class App : Application
     static IStore OpenStore()
     {
         var project = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "../../../.."));
-        var dir = File.Exists(Path.Combine(project, "WinUiInterface.csproj")) ? Path.Combine(project, "Dados") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlacarKart");
+        var dir = File.Exists(Path.Combine(project, "Placar.sln")) ? Path.Combine(project, "Dados") : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "PlacarKart");
         Directory.CreateDirectory(dir);
         return new Store(Path.Combine(dir, "placar.db"));
     }
