@@ -31,6 +31,7 @@ sealed partial class Dashboard : Window
     public Dashboard(){
         Title="Mario Kart 64  •  Placar local";
         ExtendsContentIntoTitleBar=true;
+        SystemBackdrop=new DesktopAcrylicBackdrop();
         AppWindow.Resize(new(1120,880));
         var project=Path.GetFullPath(Path.Combine(AppContext.BaseDirectory,"../../../.."));
         var dir=File.Exists(Path.Combine(project,"Placar.csproj")) ? Path.Combine(project,"Dados") :
@@ -39,7 +40,7 @@ sealed partial class Dashboard : Window
         store=new(Path.Combine(dir,"placar.db"));
         var layout=new Grid{
             RequestedTheme=ElementTheme.Dark,
-            Background=new SolidColorBrush(Color.FromArgb(255,17,23,36))
+            Background=new SolidColorBrush(Color.FromArgb(255,17,23,36)){Opacity=0.5}
         };
         layout.RowDefinitions.Add(new(){Height=GridLength.Auto});
         layout.RowDefinitions.Add(new(){Height=new GridLength(1,GridUnitType.Star)});
