@@ -210,11 +210,17 @@ sealed partial class Dashboard : Window
         var title=Label((winners.Length>1?"Empate  ·  ":"Vitória  ·  ")+string.Join(" e ",winners)+"   /   "+scores[0].Points+" pts",25);
         title.Foreground=new SolidColorBrush(Color.FromArgb(255,255,208,87));
         result.Children.Add(title);
-        result.Children.Add(Label($"{players.Sum(p=>p.First)} corridas     •     1º × 9      2º × 6      3º × 3      4º × 1",14));
-        var grid=new Grid{ColumnSpacing=8,RowSpacing=8};
-        result.MinWidth=140*scores.Length;
+        string[] medals=["🥇","🥈","🥉","🔴"];
+        var weights=scores[0].Placements.Select((place,i)=>$"{medals[i]} × {place.Weight}");
+        result.Children.Add(Label($"{players.Sum(p=>p.First)} corridas     •     "+string.Join("      ",weights),14));
+        Color[] colors=[
+            Color.FromArgb(255,255,208,87), Color.FromArgb(255,207,216,228),
+            Color.FromArgb(255,232,161,100), Color.FromArgb(255,255,113,113)
+        ];
+        var grid=new Grid{ColumnSpacing=8,RowSpacing=5};
+        result.MinWidth=158*scores.Length;
         panel.MinWidth=Math.Max(columns.MinWidth,result.MinWidth);
-        for(int i=0;i<6;i++)grid.RowDefinitions.Add(new(){Height=GridLength.Auto});
+        for(int i=0;i<4+colors.Length;i++)grid.RowDefinitions.Add(new(){Height=GridLength.Auto});
         result.Children.Add(grid);
         bool usesFavorite=false;
         foreach(var s in scores){
@@ -244,8 +250,16 @@ sealed partial class Dashboard : Window
             Line(1,name==null?"Não identificado":name+(favorite?" *":""),16);
             Line(2,string.IsNullOrWhiteSpace(p.Alias)?"Sem jogador":p.Name,15);
             Line(3,$"{s.Points} pts",22,s.Points==scores[0].Points);
-            Line(4,$"1º   {p.First}     2º   {p.Second}",14);
-            Line(5,$"3º   {p.Third}     4º   {s.Fourth}",14);
+            for(int i=0;i<s.Placements.Length;i++){
+                var place=s.Placements[i];
+                var unit=place.Points==1?"ponto":"pontos";
+                var text=Label($"{medals[i]}   {place.Points} {unit}  ({place.Count}×)",14);
+                Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(text,$"{i+1}º lugar, {place.Points} {unit}, {place.Count} ocorrências");
+                text.TextAlignment=TextAlignment.Center;
+                text.Foreground=new SolidColorBrush(colors[i]);
+                text.Margin=new(4,3,4,i==3?12:3);
+                Cell(grid,text,4+i,column);
+            }
         }
         if(usesFavorite)result.Children.Add(Label("* Personagem preferido. A partida não informa qual foi usado.",13));
     }

@@ -31,6 +31,9 @@ static class SelfTest
             store.Init();
             if(store.Profiles().Single(p=>p.Name=="Teste").Favorite!="Yoshi")throw new Exception("Preferência perdida");
             var four=Ranking.Calculate(history.Single(m=>m.Title.EndsWith("26 04 04")).Players);
+            var breakdown=new Score(new Player("Mario","Teste",3,2,1),1);
+            if(!breakdown.Placements.Select(place=>place.Points).SequenceEqual([27,12,3,1]) || breakdown.Points!=43)
+                throw new Exception("Pontuação por posição divergente do total do cartão.");
             if(four[0].Fourth!=1 || four[0].Points!=115 || four.Sum(s=>s.Fourth)!=20)
                 throw new Exception("Quarto lugar incorreto");
             foreach(var file in Directory.GetFiles("Material","*.heic").Concat(Directory.GetFiles(".","sample.*"))){

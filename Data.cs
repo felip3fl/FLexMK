@@ -9,7 +9,17 @@ record Player(string Character,string Alias,int First,int Second,int Third)
 {
     public string Name => string.IsNullOrWhiteSpace(Alias) ? Character : Profile.Key(Alias);
 }
-record Score(Player Player,int Fourth,int Points);
+record Placement(int Count,int Weight)
+{
+    public int Points=>Count*Weight;
+}
+record Score(Player Player,int Fourth)
+{
+    public Placement[] Placements {get;}=[
+        new(Player.First,9),new(Player.Second,6),new(Player.Third,3),new(Fourth,1)
+    ];
+    public int Points=>Placements.Sum(place=>place.Points);
+}
 
 static class Ranking
 {
@@ -23,7 +33,7 @@ static class Ranking
             int last = races-p.First-p.Second-p.Third;
             if(last<0 || (players.Length<4 && last!=0) || Math.Min(p.First,Math.Min(p.Second,p.Third))<0)
                 throw new InvalidDataException("Confira as colocações de "+p.Name);
-            return new Score(p,last,9*p.First+6*p.Second+3*p.Third+last);
+            return new Score(p,last);
         }).OrderByDescending(s=>s.Points).ToArray();
     }
 }
