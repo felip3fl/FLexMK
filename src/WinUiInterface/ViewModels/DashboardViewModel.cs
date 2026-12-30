@@ -54,7 +54,7 @@ sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
         await Select(History.FirstOrDefault(match => match.Id == id) ?? History.First());
     }
 
-    public async Task Import(byte[] data, string name) => await Refresh(await Task.Run(() => store.Add(data, name)));
+    public async Task Import(byte[] data, string name, MatchDate date) => await Refresh(await Task.Run(() => store.Add(data, name, date)));
     public async Task Select(Match match)
     {
         Current = match;

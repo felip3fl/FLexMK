@@ -34,12 +34,12 @@ public sealed partial class Store(string path) : IStore
         tx.Commit();
     }
 
-    public long Add(byte[] photo, string name)
+    public long Add(byte[] photo, string name, MatchDate date)
     {
         using var db = Open();
         using var cmd = db.CreateCommand();
         cmd.CommandText = "INSERT INTO matches(title,photo) VALUES($t,$b) RETURNING id";
-        cmd.Parameters.AddWithValue("$t", DateTime.Now.ToString("dd/MM/yy HH:mm") + " · " + name);
+        cmd.Parameters.AddWithValue("$t", date.ToString() + " · " + name);
         cmd.Parameters.AddWithValue("$b", photo);
         return (long)cmd.ExecuteScalar();
     }

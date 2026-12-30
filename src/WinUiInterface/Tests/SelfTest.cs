@@ -2,10 +2,72 @@ namespace Placar;
 
 static class SelfTest
 {
+    static async Task CheckPhotoDates(byte[] png)
+    {
+        (string Name, string Expected)[] cases =
+        [
+            ("IMG_20261225_181408.heic", "25/12/26 18:14"),
+            ("20240229080530.jpg", "29/02/24 08:05"),
+            ("WhatsApp Image 2025-03-07 at 6.14.08 PM.jpeg", "07/03/25 18:14"),
+            ("placar_7-3-2025_9h05.png", "07/03/25 09:05"),
+            ("IMG-20240302-WA0001.jpg", "02/03/24"),
+            ("partida 3 de março de 2024.webp", "03/03/24"),
+            ("25012024.jpg", "25/01/24"),
+            ("PXL_20240307_134526123.jpg", "07/03/24 13:45"),
+            ("Screenshot_2024-12-31-23-59-01.png", "31/12/24 23:59"),
+            ("12-31-2024.jpg", "31/12/24"),
+            ("2024-05-02_25-70.jpg", "02/05/24"),
+            ("04.05.26.png", "04/05/26"),
+            ("2025-02-29.jpg", null),
+            ("IMG_123456789.jpg", null),
+            ("sem data.jpg", null)
+        ];
+        foreach (var (name, expected) in cases)
+        {
+            var actual = PhotoDate.FromName(name);
+            if (actual?.ToString() != expected)
+                throw new Exception($"Data incorreta em {name}. Resultado {actual}");
+        }
+
+        var folder = Directory.CreateTempSubdirectory();
+        var copy = Path.Combine(folder.FullName, "placar.heic");
+        var screenshot = Path.Combine(folder.FullName, "print.png");
+        var dated = Path.Combine(folder.FullName, "2022-03-04.heic");
+        try
+        {
+            File.Copy("Material/20261225_181408.heic", copy);
+            File.SetLastWriteTime(copy, new DateTime(2020, 1, 2));
+            var file = await Windows.Storage.StorageFile.GetFileFromPathAsync(copy);
+            var date = await PhotoDate.Read(file);
+            if (date.ToString() != "25/12/26 18:14")
+                throw new Exception($"Data de captura HEIC divergente. Resultado {date}");
+
+            File.Copy(copy, dated);
+            var named = await Windows.Storage.StorageFile.GetFileFromPathAsync(dated);
+            if (await PhotoDate.Read(named) != new MatchDate(new DateOnly(2022, 3, 4)))
+                throw new Exception("A data no nome deve prevalecer sobre a captura.");
+
+            await File.WriteAllBytesAsync(screenshot, png);
+            File.SetLastWriteTime(screenshot, new DateTime(2021, 4, 3, 15, 20, 0));
+            var print = await Windows.Storage.StorageFile.GetFileFromPathAsync(screenshot);
+            if ((await PhotoDate.Read(print)).ToString() != "03/04/21 15:20")
+                throw new Exception("Imagem sem data de captura deve usar a última modificação.");
+        }
+        finally
+        {
+            File.Delete(screenshot);
+            File.Delete(dated);
+            File.Delete(copy);
+            folder.Delete();
+        }
+    }
+
     public static async Task Run()
     {
+
         var webp = Convert.FromBase64String("UklGRhwAAABXRUJQVlA4TA8AAAAvA8AAAAcQ9Y/+ByKi/wEA");
         var png = await PhotoDecoder.Decode(webp);
+        await CheckPhotoDates(png);
         using (var image = new MemoryStream(png).AsRandomAccessStream())
         {
             var decoded = await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(image);
@@ -64,7 +126,10 @@ static class SelfTest
             foreach (var file in Directory.GetFiles("Material", "*.heic").Concat(Directory.GetFiles(".", "sample.*")))
             {
                 var original = await File.ReadAllBytesAsync(file);
-                var id = store.Add(original, file);
+                var source = await Windows.Storage.StorageFile.GetFileFromPathAsync(Path.GetFullPath(file));
+                var id = store.Add(original, source.Name, await PhotoDate.Read(source));
+                if (source.Name == "20261225_181408.heic" && store.History().First().Title != "25/12/26 18:14 · 20261225_181408.heic")
+                    throw new Exception("Data da partida divergente no histórico.");
                 if (!original.SequenceEqual(store.Photo(id)))
                     throw new Exception("Foto alterada");
                 var players = await PhotoReader.Read(await PhotoDecoder.Decode(original));

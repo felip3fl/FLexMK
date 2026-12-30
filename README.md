@@ -11,6 +11,8 @@ Em **Cadastrar jogador**, digite um nome e escolha um personagem preferido, se d
 3. Clique em **Salvar placar**. O total de corridas é a soma dos primeiros lugares. O quarto lugar corresponde às corridas restantes de cada jogador. Os pesos são 9, 6, 3 e 1. Empates são exibidos.
 4. Selecione uma partida no histórico para consultar o resultado ou retomar uma foto pendente. As fotos são guardadas mesmo antes de confirmar a leitura. As abas da planilha original são importadas uma vez por nome e exibidas sem converter as datas.
 
+Ao importar uma foto, o Placar procura a data no nome do arquivo, como em `20261225_181408.heic`, `25-12-2026.jpg` ou `25 de dezembro de 2026.png`. Em caso de ambiguidade, o dia vem antes do mês. Se o nome tiver apenas a data, o histórico omite o horário. Sem data válida no nome, o Placar usa a data de captura informada pelo Windows ou, se indisponível, a última modificação do arquivo.
+
 O leitor procura as três linhas de colocações da tela VS Match Ranking. A leitura é aproximada, especialmente com outros enquadramentos, reflexos, quatro jogadores ou números diferentes dos da amostra. Se os totais não fecharem, fotografe de frente com todas as colunas visíveis ou corrija os campos.
 
 O histórico deste projeto fica em Dados\placar.db. Faça backup com o aplicativo fechado. Se a pasta compilada for copiada para fora do projeto, o aplicativo usa %LOCALAPPDATA%\PlacarKart. Mantenha a pasta Material da saída, patterns.bin e as bibliotecas junto ao executável.

@@ -218,8 +218,8 @@ sealed partial class Dashboard : Window
         if (new Uri(file.Path).IsUnc)
             throw new InvalidDataException("Selecione um arquivo local.");
         var data = await File.ReadAllBytesAsync(file.Path);
-        var name = file.Name;
-        await model.Import(data, name);
+        var date = await PhotoDate.Read(file);
+        await model.Import(data, file.Name, date);
     }
 
     void ResetMatch()
