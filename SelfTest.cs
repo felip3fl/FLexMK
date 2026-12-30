@@ -71,7 +71,16 @@ sealed partial class Dashboard
 {
     internal void CheckSelections(){
         try{
-            profiles=[new("João","Mario"),new("Ana","Mario")];
+            profiles=[new("João","Mario"),new("Ana","Mario"),new("Felipe","Toad")];
+            AddColumn(new("Toad","",2,1,0),true);
+            AddColumn(new("Mario","",1,2,0),true);
+            AddColumn(new("Yoshi","Felipe",0,0,0));
+            if(SelectedProfile(fields[0])?.Name!="Felipe" || SelectedProfile(fields[1])!=null ||
+                (string)fields[1].Character.SelectedItem!="Mario")
+                throw new Exception("A foto deve sugerir somente o jogador com preferência exclusiva.");
+            if((string)fields[2].Character.SelectedItem!="Yoshi")
+                throw new Exception("Preferência substituiu o personagem salvo.");
+            fields.Clear();
             for(int i=0;i<4;i++)AddColumn(new("","",2,1,0));
             ArrangeInputs();
             var first=fields[0];
@@ -80,10 +89,10 @@ sealed partial class Dashboard
             if(SelectedProfile(first)?.Name!="João" || second.Person.Items.Contains("JOÃO"))
                 throw new Exception("Jogador selecionado ainda disponível em outra coluna.");
             second.Person.SelectedItem="ANA";
-            if((string)first.Character.SelectedItem!="Mario" || second.Character.Items.Contains("Mario") || second.Character.SelectedIndex!=0)
+            if(first.Character.SelectedIndex!=0 || second.Character.SelectedIndex!=0 || !second.Character.Items.Contains("Mario"))
                 throw new Exception("Preferência repetida entre jogadores.");
             first.Person.SelectedIndex=0;
-            if(!second.Person.Items.Contains("JOÃO") || !second.Character.Items.Contains("Mario"))
+            if(!second.Person.Items.Contains("JOÃO") || (string)second.Character.SelectedItem!="Mario")
                 throw new Exception("Opções não liberadas após desmarcar o jogador.");
             fields[2].Character.SelectedItem="Peach";
             count.SelectedIndex=0;

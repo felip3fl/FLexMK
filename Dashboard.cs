@@ -157,13 +157,15 @@ sealed partial class Dashboard : Window
                 valid=true;
             }catch{players??=[];}
         }
-        status.Text=valid?"Selecione os jogadores e confira as colocações antes de salvar.":"Leitura incompleta. Tire outra foto de frente, com o placar inteiro, ou preencha os campos abaixo.";
+        status.Text=valid?"Confira os jogadores, personagens e colocações antes de salvar.":"Leitura incompleta. Tire outra foto de frente, com o placar inteiro, ou preencha os campos abaixo.";
         count.SelectedIndex=players.Length>=2?players.Length-2:2;
         inputs.Children.Add(count);
         inputs.Children.Add(columns);
         for(int i=0;i<4;i++){
             var p=players.ElementAtOrDefault(i)??new("","",-1,-1,-1);
-            AddColumn(p);
+            bool uniqueRead=match.Players==null && CharacterName(p.Character) is string detected &&
+                players.Count(x=>CharacterName(x.Character)==detected)==1;
+            AddColumn(p,uniqueRead);
         }
         ArrangeInputs();
         inputs.Children.Add(ActionButton("Salvar placar",async (_,_)=>await Run(Save)));
@@ -176,7 +178,7 @@ sealed partial class Dashboard : Window
                     throw new InvalidDataException("Preencha as colocações com números inteiros de 0 a 999.");
                 return (int)value;
             }
-            return new Player((string)entry.Character.SelectedItem,SelectedProfile(entry)?.Name??"",Number(0),Number(1),count.SelectedIndex==0?0:Number(2));
+            return new Player(CharacterName((string)entry.Character.SelectedItem)??"Não identificado",SelectedProfile(entry)?.Name??"",Number(0),Number(1),count.SelectedIndex==0?0:Number(2));
         }).ToArray();
         Ranking.Calculate(players);
         await Task.Run(()=>store.Save(current,players));

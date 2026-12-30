@@ -7,7 +7,7 @@ sealed partial class Dashboard
 {
     List<Profile> profiles=[];
     record Entry(Border Preview,ComboBox Person,ComboBox Character,NumberBox[] Counts){
-        public string Suggested {get;set;}
+        public bool UseFavorite {get;set;}
     }
     bool updatingOptions;
     readonly List<Entry> fields=[];
@@ -57,10 +57,10 @@ sealed partial class Dashboard
         updatingOptions=true;
         try{
             var active=fields.Take(count.SelectedIndex+2).ToArray();
-            void Filter(Func<Entry,ComboBox> select,IEnumerable<string> choices,string empty){
+            void Filter(Func<Entry,ComboBox> select,IEnumerable<string> choices,string empty,Func<Entry,string> requested){
                 var boxes=active.Select(select).ToArray();
                 var taken=new HashSet<string>();
-                var selected=boxes.Select(box=>box.SelectedItem is string value && value!=empty && taken.Add(value)?value:empty).ToArray();
+                var selected=active.Select(requested).Select(value=>!string.IsNullOrEmpty(value) && value!=empty && taken.Add(value)?value:empty).ToArray();
                 for(int i=0;i<boxes.Length;i++){
                     var box=boxes[i];
                     var options=choices.Where(x=>x==selected[i] || !taken.Contains(x)).Prepend(empty).ToArray();
@@ -68,8 +68,15 @@ sealed partial class Dashboard
                     box.SelectedIndex=Array.IndexOf(options,selected[i]);
                 }
             }
-            Filter(e=>e.Person,profiles.Select(p=>Profile.Key(p.Name)),"Selecione");
-            Filter(e=>e.Character,Profile.Characters,"Não identificado");
+            Filter(e=>e.Person,profiles.Select(p=>Profile.Key(p.Name)),"Selecione",e=>(string)e.Person.SelectedItem);
+            var reserved=active.Where(e=>!e.UseFavorite).Select(e=>(string)e.Character.SelectedItem).ToHashSet();
+            var favorites=active.Select(e=>SelectedProfile(e)?.Favorite).ToArray();
+            string RequestedCharacter(Entry entry){
+                if(!entry.UseFavorite)return (string)entry.Character.SelectedItem;
+                var favorite=SelectedProfile(entry)?.Favorite;
+                return !reserved.Contains(favorite) && favorites.Count(f=>f==favorite)==1?favorite:null;
+            }
+            Filter(e=>e.Character,Profile.Characters,"Selecione",RequestedCharacter);
         }finally{updatingOptions=false;}
     }
 
@@ -89,14 +96,19 @@ sealed partial class Dashboard
                 Cell(columns,entry.Counts[j],j+3,i+1);
         }
     }
-    void AddColumn(Player p){
+    void AddColumn(Player p,bool suggestPlayer=false){
         var person=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Jogador",
             ItemsSource=profiles.Select(x=>Profile.Key(x.Name)).Prepend("Selecione").ToArray()};
         person.SelectedIndex=profiles.FindIndex(x=>Profile.Key(x.Name)==Profile.Key(p.Alias))+1;
+        var detected=CharacterName(p.Character);
+        if(suggestPlayer && detected!=null && person.SelectedIndex==0){
+            var matches=profiles.Where(x=>x.Favorite==detected).ToArray();
+            if(matches.Length==1)person.SelectedItem=Profile.Key(matches[0].Name);
+        }
         var character=new ComboBox{HorizontalAlignment=HorizontalAlignment.Stretch,PlaceholderText="Personagem",
-            ItemsSource=Profile.Characters.Prepend("Não identificado").ToArray()};
-        character.SelectedIndex=Array.IndexOf(Profile.Characters,CharacterName(p.Character))+1;
-        var preview=new Border{Child=Portrait(CharacterName(p.Character))};
+            ItemsSource=Profile.Characters.Prepend("Selecione").ToArray()};
+        character.SelectedIndex=Array.IndexOf(Profile.Characters,detected)+1;
+        var preview=new Border{Child=Portrait(detected)};
         int[] values=[p.First,p.Second,p.Third];
         var numbers=new NumberBox[3];
         for(int j=0;j<3;j++){
@@ -105,20 +117,16 @@ sealed partial class Dashboard
                 HorizontalAlignment=HorizontalAlignment.Stretch};
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(numbers[j],$"Jogador {fields.Count+1}, {j+1}º lugar");
         }
-        var entry=new Entry(preview,person,character,numbers);
+        var entry=new Entry(preview,person,character,numbers){UseFavorite=detected==null};
         character.SelectionChanged+=(_,_)=>{
             preview.Child=Portrait(CharacterName((string)character.SelectedItem));
             if(updatingOptions)return;
-            entry.Suggested=null;
+            entry.UseFavorite=false;
             RefreshOptions();
         };
         person.SelectionChanged+=(_,_)=>{
             if(updatingOptions)return;
-            if(character.SelectedIndex==0 || (string)character.SelectedItem==entry.Suggested){
-                var favorite=SelectedProfile(entry)?.Favorite;
-                character.SelectedIndex=string.IsNullOrEmpty(favorite)?0:Math.Max(0,character.Items.IndexOf(favorite));
-                entry.Suggested=character.SelectedIndex>0?favorite:null;
-            }
+            if(character.SelectedIndex==0)entry.UseFavorite=true;
             RefreshOptions();
         };
         fields.Add(entry);
