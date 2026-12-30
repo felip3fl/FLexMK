@@ -3,6 +3,13 @@ namespace Placar;
 static class SelfTest
 {
     public static async Task Run(){
+        foreach(var character in Profile.Characters){
+            var file=Path.Combine(AppContext.BaseDirectory,"Personagens",character+".png");
+            using var stream=File.OpenRead(file).AsRandomAccessStream();
+            var decoder=await Windows.Graphics.Imaging.BitmapDecoder.CreateAsync(stream);
+            if(decoder.PixelHeight==0 || decoder.PixelWidth==0)
+                throw new Exception("Imagem inválida para "+character);
+        }
         string path=Path.Combine(Path.GetTempPath(),Guid.NewGuid()+".db");
         try{
             var store=new Store(path);
