@@ -139,12 +139,9 @@ sealed partial class Dashboard : Window
         root.Children.Add(main);
         Content = root;
         SetTitleBar(titleBar);
-        var heading = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 10,
-            VerticalAlignment = VerticalAlignment.Center
-        };
+        var heading = new Grid { ColumnSpacing = 12 };
+        heading.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        heading.ColumnDefinitions.Add(new());
         heading.Children.Add(new Image
         {
             Source = new BitmapImage(new Uri(Path.Combine(AppContext.BaseDirectory, "Material", "Placar.png"))),
@@ -152,10 +149,17 @@ sealed partial class Dashboard : Window
             Height = 50,
             VerticalAlignment = VerticalAlignment.Center
         });
+        var titles = new StackPanel
+        {
+            VerticalAlignment = VerticalAlignment.Center,
+            Spacing = 4
+        };
         var projectName = Label("FLex Kart", 24);
-        projectName.VerticalAlignment = VerticalAlignment.Center;
         projectName.TextLineBounds = TextLineBounds.Tight;
-        heading.Children.Add(projectName);
+        projectName.VerticalAlignment = VerticalAlignment.Center;
+        titles.Children.Add(projectName);
+        titles.Children.Add(Label("Placar do Mario Kart 64", 13));
+        Cell(heading, titles, 0, 1);
         actions.Children.Add(heading);
         void AddAction(string text, RoutedEventHandler handler)
         {
