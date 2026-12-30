@@ -18,9 +18,29 @@ Run PowerShell commands from the repository root. Install the .NET 11 SDK and ma
 - `.\Compilar.cmd` builds and launches the app.
 - `.\Abrir.cmd` launches the existing build or recompiles if the executable or DLL is missing.
 
-## Coding Style
+## Architecture and Coding Standards
 
-Use four spaces, the file-scoped `Placar` namespace, PascalCase for types and methods, and camelCase for locals and private fields. Apply Object Calisthenics with small cohesive types, explicit domain names, guard clauses and shallow methods. Use self-explanatory code without source comments. Keep user-facing text in Brazilian Portuguese. Await image processing and database work from UI handlers to keep the window responsive.
+### MVVM (Model–View–ViewModel)
+
+- Keep domain models and business rules in Core. Ranking calculates scores and RegistrationRules validates players. Core must remain independent of WinUI, SQLite and Infra.
+- Keep persistence, spreadsheet import and image recognition in Infra. Use IStore for storage operations and wire the concrete Store in App.xaml.cs.
+- Let ViewModels own screen state and coordinate user actions. DashboardViewModel manages history, selection and saving. ResultViewModel prepares the result text. Expose changes through properties and notifications without referencing WinUI controls.
+- Keep Views responsible for layout, dialogs, file pickers, rendering and forwarding user actions. For example, the View collects the score inputs, DashboardViewModel coordinates saving, and Ranking checks the scores.
+- Await image processing and database operations from UI handlers. Keep blocking work off the UI thread.
+
+### Self-explanatory code
+
+- Use names that describe the domain and the intent of each operation. Prefer ReadPlayers, ValidateProfile and SuggestedIndex over generic names such as Process or Handle.
+- Make the main workflow easy to read from top to bottom. Extract validation, calculations and side effects into named methods so each step is clear without reading its implementation.
+- Use named constants for unexplained thresholds and repeated values. Express intent through names, types and regression tests. Keep source code free of comments.
+- Use four spaces, the file-scoped Placar namespace, PascalCase for types and methods, and camelCase for locals and private fields. Keep user-facing text in Brazilian Portuguese.
+
+### Object Calisthenics
+
+- Give each class one responsibility and each method one task. Split a type when unrelated changes repeatedly affect it.
+- Prefer one level of indentation per method. Use guard clauses for invalid input and early returns for completed cases. Extract nested branches and loops into named operations.
+- Put behavior next to the data it uses. For example, Placement computes its own points and Score sums the placements. Reuse these calculations in every screen.
+- Encapsulate values and collections that share validation or business rules. Expose meaningful operations, limit writable state and avoid reaching through chains of objects to modify their internals.
 
 ## Testing
 
