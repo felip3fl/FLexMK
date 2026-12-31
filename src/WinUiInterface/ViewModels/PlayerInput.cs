@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 sealed record PlayerInput(string Character, string Alias, double[] Counts)
 {

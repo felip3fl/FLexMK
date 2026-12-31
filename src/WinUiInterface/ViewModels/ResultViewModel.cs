@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 sealed class ResultViewModel
 {

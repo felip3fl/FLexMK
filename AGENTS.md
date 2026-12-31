@@ -2,7 +2,7 @@
 
 ## Project Structure
 
-Placar is an offline Windows x64 scoreboard built with C#, .NET 11, WinUI 3, and SQLite. Build the three projects through the root Placar.sln. All use the Placar namespace.
+Placar is an offline Windows x64 scoreboard built with C#, .NET 11, WinUI 3, and SQLite. Build the three projects through the root Placar.sln. All use the FLexMK namespace.
 
 - src/Core/Core.csproj targets .NET 11 without Windows dependencies. It owns the domain records, Ranking, RegistrationRules and the IStore contract.
 - src/Infra/Infra.csproj references Core. Store implements IStore with SQLite. Spreadsheet imports the workbook. PhotoDecoder uses FFmpeg for HEIC and WebP. PhotoReader uses Windows OCR and patterns.bin.
@@ -33,7 +33,7 @@ Run PowerShell commands from the repository root. Install the .NET 11 SDK and ma
 - Use names that describe the domain and the intent of each operation. Prefer ReadPlayers, ValidateProfile and SuggestedIndex over generic names such as Process or Handle.
 - Make the main workflow easy to read from top to bottom. Extract validation, calculations and side effects into named methods so each step is clear without reading its implementation.
 - Use named constants for unexplained thresholds and repeated values. Express intent through names, types and regression tests. Keep source code free of comments.
-- Use four spaces, the file-scoped Placar namespace, PascalCase for types and methods, and camelCase for locals and private fields. Keep user-facing text in Brazilian Portuguese.
+- Use four spaces, the file-scoped FLexMK namespace, PascalCase for types and methods, and camelCase for locals and private fields. Keep user-facing text in Brazilian Portuguese.
 
 ### Object Calisthenics
 

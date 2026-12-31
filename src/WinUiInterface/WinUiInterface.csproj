@@ -1,8 +1,8 @@
-<Project Sdk="Microsoft.NET.Sdk">
+﻿<Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <AssemblyName>Placar</AssemblyName>
+    <AssemblyName>FLexMK</AssemblyName>
     <ApplicationIcon>../../Material/Placar.ico</ApplicationIcon>
-    <RootNamespace>Placar</RootNamespace>
+    <RootNamespace>FLexMK</RootNamespace>
     <BaseOutputPath>../../bin/</BaseOutputPath>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>

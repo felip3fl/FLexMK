@@ -1,7 +1,7 @@
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
 
-namespace Placar;
+namespace FLexMK;
 
 public sealed partial class Store(string path) : IStore
 {

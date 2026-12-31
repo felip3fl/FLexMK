@@ -1,6 +1,6 @@
 using Microsoft.UI.Xaml;
 
-namespace Placar;
+namespace FLexMK;
 
 public partial class App : Application
 {

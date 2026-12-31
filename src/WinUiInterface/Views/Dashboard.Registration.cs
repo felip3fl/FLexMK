@@ -4,7 +4,7 @@ using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
-namespace Placar;
+namespace FLexMK;
 
 sealed partial class Dashboard
 {
@@ -123,6 +123,7 @@ sealed partial class Dashboard
         {
             updatingOptions = false;
         }
+        model.PreviewCharacters(fields.Select(entry => (string)entry.Character.SelectedItem));
     }
 
     void AddPlayer()

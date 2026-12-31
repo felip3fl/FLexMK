@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Placar;
+namespace FLexMK;
 
 public record MatchDate(DateOnly Day, TimeOnly? Time = null)
 {

@@ -1,12 +1,24 @@
 using System.ComponentModel;
 
-namespace Placar;
+namespace FLexMK;
 
 sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
 {
     public event PropertyChangedEventHandler PropertyChanged;
     public List<Profile> Profiles { get; private set; } = [];
     public List<Match> History { get; private set; } = [];
+    readonly Dictionary<long, string[]> pendingCharacters = [];
+
+    public HistoryItemViewModel HistoryItem(Match match) =>
+        new(match, Profiles, pendingCharacters.GetValueOrDefault(match.Id, []));
+
+    public void PreviewCharacters(IEnumerable<string> characters)
+    {
+        if (Current is not { Players: null })
+            return;
+        pendingCharacters[Current.Id] = characters.Select(Profile.CharacterName).OfType<string>().ToArray();
+        Notify(nameof(History));
+    }
     public Match Current { get; private set; }
     public byte[] Photo { get; private set; }
     public Player[] Players { get; private set; }
@@ -61,7 +73,7 @@ sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
         Photo = null;
         Players = match.Players;
         Notify(nameof(Current));
-        Report(match.Title);
+        Report(HistoryItemViewModel.DisplayDate(match));
         if (!match.HasPhoto)
             return;
         Report("Abrindo imagem local…");
@@ -111,6 +123,7 @@ sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
         Ranking.Calculate(players);
         var id = Current.Id;
         await Task.Run(() => store.Save(id, players));
+        pendingCharacters.Remove(id);
         await Refresh(id);
         Report("Placar salvo neste computador.");
     }

@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Graphics.Imaging;
 
-namespace Placar;
+namespace FLexMK;
 
 static class PhotoBackground
 {

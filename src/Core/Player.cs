@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 public record Player(string Character, string Alias, int First, int Second, int Third)
 {

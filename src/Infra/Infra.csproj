@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
-    <RootNamespace>Placar</RootNamespace>
+    <RootNamespace>FLexMK</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <NuGetAudit>false</NuGetAudit>
     <RestoreSources>$(UserProfile)\.nuget\packages</RestoreSources>

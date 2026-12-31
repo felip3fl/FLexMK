@@ -1,6 +1,6 @@
 using Microsoft.Data.Sqlite;
 
-namespace Placar;
+namespace FLexMK;
 
 partial class Store
 {

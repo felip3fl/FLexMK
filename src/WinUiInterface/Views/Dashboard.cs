@@ -5,7 +5,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 using Windows.Storage.Pickers;
 using Windows.UI;
 
-namespace Placar;
+namespace FLexMK;
 
 sealed partial class Dashboard : Window
 {
@@ -118,6 +118,7 @@ sealed partial class Dashboard : Window
             Spacing = 10
         };
         var footer = Label("Dados salvos neste computador", 13);
+        ConfigureHistory();
         Grid.SetRow(history, 1);
         Grid.SetRow(footer, 2);
         sidebar.Children.Add(actions);
@@ -225,9 +226,14 @@ sealed partial class Dashboard : Window
                 Display(model.Players);
                 break;
             case nameof(model.Profiles):
+                foreach (var match in model.History)
+                    RefreshHistoryItem(match);
                 RefreshOptions();
                 if (model.Current?.Players != null)
                     Display(model.Current.Players);
+                break;
+            case nameof(model.History):
+                RefreshHistoryItem(model.Current);
                 break;
         }
     }

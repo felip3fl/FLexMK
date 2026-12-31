@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 using RegexMatch = System.Text.RegularExpressions.Match;
 using Windows.Storage;
 
-namespace Placar;
+namespace FLexMK;
 
 public static class PhotoDate
 {

@@ -1,7 +1,7 @@
 using System.IO.Compression;
 using System.Xml.Linq;
 
-namespace Placar;
+namespace FLexMK;
 
 internal static class Spreadsheet
 {

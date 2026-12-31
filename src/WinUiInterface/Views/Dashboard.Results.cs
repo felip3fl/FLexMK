@@ -3,7 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
-namespace Placar;
+namespace FLexMK;
 
 sealed partial class Dashboard
 {

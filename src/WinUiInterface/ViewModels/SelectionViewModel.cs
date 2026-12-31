@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 sealed record SelectionViewModel(string Person, string Character, bool UseFavorite)
 {

@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 public record Score(Player Player, int Fourth)
 {

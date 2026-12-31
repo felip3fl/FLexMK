@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 static class SelfTest
 {
@@ -218,6 +218,14 @@ sealed partial class Dashboard
 {
     async Task CheckHistory()
     {
+        if (new HistoryCharacter("Mario", 4).Medal != ResultViewModel.Medals[3])
+            throw new Exception("O quarto lugar no histórico deve usar o mesmo símbolo do placar final.");
+        var tied = new Match(0, "25/12/26 18:14 · foto.heic",
+            [new("Mario", "", 1, 1, 0), new("Luigi", "", 1, 1, 0)], true);
+        var item = model.HistoryItem(tied);
+        if (item.Date != "25/12/2026 18:14" || item.Status != "Processado" ||
+            !item.Characters.Select(c => c.Medal).SequenceEqual(["🥇", "🥇"]))
+            throw new Exception("O histórico deve ocultar o arquivo e respeitar o empate pelo primeiro lugar.");
         await model.Run(model.Initialize);
         if (!ReferenceEquals(history.SelectedItem, model.Current) || result.Children.Count < 3 || model.Busy)
             throw new Exception("Falha ao exibir a partida inicial. " + model.Status);
@@ -248,8 +256,10 @@ sealed partial class Dashboard
 
         var imported = model.History.Last(match => !match.HasPhoto);
         history.SelectedItem = imported;
-        if (model.Current != imported || photo.Source != null || photoFrame.Background != null || fields.Count != 0 || status.Text != imported.Title)
+        if (model.Current != imported || photo.Source != null || photoFrame.Background != null || fields.Count != 0 || status.Text != model.HistoryItem(imported).Date)
             throw new Exception("A troca de partida não atualizou o painel.");
+        if (HistoryItemViewModel.DisplayDate(imported with { Title = "Excel · 01 10 23" }) != "01/10/2023")
+            throw new Exception("A data da planilha deve usar dia, mês e ano com quatro dígitos.");
     }
 
     async Task CheckPhotoSuggestions()
@@ -262,6 +272,12 @@ sealed partial class Dashboard
             throw new Exception("A foto nova deve sugerir o jogador de Yoshi no editor e no placar.");
         if (model.Current.Players != null)
             throw new Exception("A sugestão não deve salvar a partida automaticamente.");
+        var pending = model.HistoryItem(model.Current);
+        if (pending.Date != "25/12/2026")
+            throw new Exception("A data da foto sem horário não deve exibir meia-noite.");
+        if (pending.Status != "Pendente" || !pending.Characters.Any(c => c.Name == "Yoshi") ||
+            pending.Characters.Any(c => c.Medal != ""))
+            throw new Exception("O histórico deve mostrar personagens sem medalhas antes de salvar.");
         await model.Run(() => model.Select(model.History.Last(match => !match.HasPhoto)));
     }
 

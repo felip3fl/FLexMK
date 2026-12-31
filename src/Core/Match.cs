@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 public record Match(long Id, string Title, Player[] Players, bool HasPhoto)
 {

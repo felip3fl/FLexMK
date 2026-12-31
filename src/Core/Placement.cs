@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 public record Placement(int Count, int Weight)
 {

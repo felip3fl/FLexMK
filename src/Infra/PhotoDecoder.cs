@@ -1,6 +1,6 @@
 using System.Diagnostics;
 
-namespace Placar;
+namespace FLexMK;
 
 public static class PhotoDecoder
 {

@@ -2,7 +2,7 @@ using Windows.Graphics.Imaging;
 using Windows.Media.Ocr;
 using System.Runtime.InteropServices.WindowsRuntime;
 
-namespace Placar;
+namespace FLexMK;
 
 public static class PhotoReader
 {

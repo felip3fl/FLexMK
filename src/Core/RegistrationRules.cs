@@ -1,4 +1,4 @@
-namespace Placar;
+namespace FLexMK;
 
 public static class RegistrationRules
 {
