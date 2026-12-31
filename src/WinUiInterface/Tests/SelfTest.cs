@@ -62,6 +62,57 @@ static class SelfTest
         }
     }
 
+    static async Task CheckStoredReadings(string path, byte[] webp, byte[] png)
+    {
+        int reads = 0;
+        Player[] detected = [new("Mario", "", 2, 1, 0), new("Luigi", "", 1, 2, 0)];
+        Task<Player[]> Read(byte[] image)
+        {
+            reads++;
+            if (reads == 1)
+                return Task.FromResult(detected);
+            if (reads == 2)
+                return Task.FromResult(detected[..1]);
+            throw new InvalidDataException("Leitura indisponível.");
+        }
+
+        var store = new Store(path);
+        var model = new DashboardViewModel(store, Read);
+        var date = new MatchDate(new DateOnly(2026, 12, 25));
+        await model.Initialize();
+        await model.Import(webp, "teste.webp", date);
+        var id = model.Current.Id;
+        if (reads != 1 || model.Current.Players != null || !model.Photo.SequenceEqual(png))
+            throw new Exception("A importação deve ler uma vez e guardar a prévia sem confirmar o placar.");
+
+        var reopened = new DashboardViewModel(new Store(path), Read);
+        await reopened.Initialize();
+        await reopened.Select(reopened.History.Last());
+        await reopened.Select(reopened.History.First());
+        if (reads != 1 || reopened.Current.Id != id || !reopened.Players.SequenceEqual(detected) ||
+            !reopened.Photo.SequenceEqual(png) || reopened.HistoryItem(reopened.Current).Processed)
+            throw new Exception("Reabrir a partida pendente deve recuperar a leitura sem repetir o reconhecimento.");
+
+        store.Save(id, [detected[1], detected[0]]);
+        await reopened.Initialize();
+        if (reads != 1 || !reopened.Players.SequenceEqual(detected.Reverse()))
+            throw new Exception("O placar confirmado deve prevalecer sobre a leitura inicial.");
+
+        await reopened.Import(png, "parcial.png", date);
+        await reopened.Initialize();
+        if (reads != 2 || !reopened.Players.SequenceEqual(detected[..1]))
+            throw new Exception("Uma leitura parcial deve ser preservada sem nova tentativa.");
+        await reopened.Import(png, "falha.png", date);
+        await reopened.Initialize();
+        if (reads != 3 || reopened.Players.Length != 0)
+            throw new Exception("Uma falha de leitura deve permitir edição manual sem repetir o reconhecimento.");
+        store.Add(png, "antiga.png", date);
+        await reopened.Initialize();
+        var pending = reopened.History.Single(match => match.Title.EndsWith("parcial.png"));
+        if (reads != 3 || reopened.Players.Length != 0 || reopened.HistoryItem(pending).Characters.Single().Name != "Mario")
+            throw new Exception("O histórico deve mostrar os personagens guardados sem ler fotos antigas.");
+    }
+
     public static async Task Run()
     {
 
@@ -204,12 +255,14 @@ static class SelfTest
             store.Init();
             if (store.Profiles().Count != profileCount)
                 throw new Exception("Os nomes padrão não devem virar cadastros.");
+            await CheckStoredReadings(path, webp, png);
             File.WriteAllText("test.log", "OK");
         }
         finally
         {
             Microsoft.Data.Sqlite.SqliteConnection.ClearAllPools();
             File.Delete(path);
+            File.Delete(path + ".photos");
         }
     }
 }
@@ -278,6 +331,12 @@ sealed partial class Dashboard
         if (pending.Status != "Pendente" || !pending.Characters.Any(c => c.Name == "Yoshi") ||
             pending.Characters.Any(c => c.Medal != ""))
             throw new Exception("O histórico deve mostrar personagens sem medalhas antes de salvar.");
+        var expected = model.Players;
+        await model.Run(() => model.Select(model.History.Last(match => !match.HasPhoto)));
+        await model.Run(model.Initialize);
+        if (model.Current.Players != null || !model.Players.SequenceEqual(expected) || fields.Count != expected.Length ||
+            photoFrame.Background == null || result.Children.Count < 3)
+            throw new Exception("A foto pendente deve recuperar o editor, a prévia e as colocações ao reabrir.");
         await model.Run(() => model.Select(model.History.Last(match => !match.HasPhoto)));
     }
 

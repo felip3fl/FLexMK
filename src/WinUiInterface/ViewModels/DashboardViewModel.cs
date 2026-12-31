@@ -2,15 +2,16 @@ using System.ComponentModel;
 
 namespace FLexMK;
 
-sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
+sealed class DashboardViewModel(IStore store, Func<byte[], Task<Player[]>> readPhoto = null) : INotifyPropertyChanged
 {
+    readonly Func<byte[], Task<Player[]>> recognize = readPhoto ?? PhotoReader.Read;
     public event PropertyChangedEventHandler PropertyChanged;
     public List<Profile> Profiles { get; private set; } = [];
     public List<Match> History { get; private set; } = [];
     readonly Dictionary<long, string[]> pendingCharacters = [];
 
     public HistoryItemViewModel HistoryItem(Match match) =>
-        new(match, Profiles, pendingCharacters.GetValueOrDefault(match.Id, []));
+        new(match, Profiles, pendingCharacters.GetValueOrDefault(match.Id));
 
     public void PreviewCharacters(IEnumerable<string> characters)
     {
@@ -60,14 +61,37 @@ sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
         await Refresh(0);
     }
 
-    async Task Refresh(long id)
+    async Task Refresh(long id, byte[] preview = null)
     {
         History = await Task.Run(store.History);
-        await Select(History.FirstOrDefault(match => match.Id == id) ?? History.First());
+        var match = History.FirstOrDefault(match => match.Id == id);
+        await Select(match ?? History.First(), match == null ? null : preview);
     }
 
-    public async Task Import(byte[] data, string name, MatchDate date) => await Refresh(await Task.Run(() => store.Add(data, name, date)));
-    public async Task Select(Match match)
+    public async Task Import(byte[] data, string name, MatchDate date)
+    {
+        Report("Lendo as colocações…");
+        var preview = await Task.Run(() => PhotoDecoder.Decode(data));
+        var detected = await ReadPlacements(preview);
+        var id = await Task.Run(() => store.Add(data, name, date, detected, preview));
+        await Refresh(id, preview);
+    }
+
+    async Task<Player[]> ReadPlacements(byte[] preview)
+    {
+        try
+        {
+            return await Task.Run(() => recognize(preview));
+        }
+        catch
+        {
+            return [];
+        }
+    }
+
+    public Task Select(Match match) => Select(match, null);
+
+    async Task Select(Match match, byte[] preview)
     {
         Current = match;
         Photo = null;
@@ -76,37 +100,36 @@ sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
         Report(HistoryItemViewModel.DisplayDate(match));
         if (!match.HasPhoto)
             return;
-        Report("Abrindo imagem local…");
-        Photo = await Task.Run(() => PhotoDecoder.Decode(store.Photo(match.Id)));
+        PrepareEditor(match);
+        Photo = preview ?? await Task.Run(() => store.LoadPreview(match.Id));
         if (PhotoReady != null)
             await PhotoReady(Photo);
-        await PrepareEditor();
     }
 
     public event Func<byte[], Task> PhotoReady;
     public event Action EditorReady;
-    async Task PrepareEditor()
+    void PrepareEditor(Match match)
     {
-        bool valid = Players != null;
-        if (!valid)
-        {
-            Report("Lendo as colocações…");
-            try
-            {
-                var detected = await Task.Run(() => PhotoReader.Read(Photo));
-                Players = SelectionViewModel.SuggestPlayers(detected, Profiles);
-                Ranking.Calculate(Players);
-                valid = true;
-                Notify(nameof(Players));
-            }
-            catch
-            {
-                Players ??= [];
-            }
-        }
-
-        Report(valid ? "Confira os jogadores, personagens e colocações antes de salvar." : "Leitura incompleta. Tire outra foto de frente, com o placar inteiro, ou preencha os campos abaixo.");
+        bool valid = Players != null || RestoreReading(match.DetectedPlayers);
+        Report(valid ? "Confira os jogadores, personagens e colocações antes de salvar." : "Placar incompleto. Preencha os campos abaixo ou abra outra foto.");
         EditorReady?.Invoke();
+    }
+
+    bool RestoreReading(Player[] detected)
+    {
+        Players = SelectionViewModel.SuggestPlayers(detected ?? [], Profiles);
+        if (Players.Length == 0)
+            return false;
+        try
+        {
+            Ranking.Calculate(Players);
+        }
+        catch (InvalidDataException)
+        {
+            return false;
+        }
+        Notify(nameof(Players));
+        return true;
     }
 
     public Task SaveProfile(string name, string favorite, bool edit) => Task.Run(() => store.SaveProfile(name, favorite, edit));
@@ -124,7 +147,7 @@ sealed class DashboardViewModel(IStore store) : INotifyPropertyChanged
         var id = Current.Id;
         await Task.Run(() => store.Save(id, players));
         pendingCharacters.Remove(id);
-        await Refresh(id);
+        await Refresh(id, Photo);
         Report("Placar salvo neste computador.");
     }
 }

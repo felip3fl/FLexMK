@@ -32,6 +32,7 @@ sealed class HistoryItemViewModel
         Processed = match.Players != null;
         if (!Processed)
         {
+            preview ??= (match.DetectedPlayers ?? []).Select(player => Profile.CharacterName(player.Character)).OfType<string>().ToArray();
             Characters = preview.Select(name => new HistoryCharacter(name)).ToArray();
             return;
         }
